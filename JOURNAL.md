@@ -34,3 +34,60 @@
 
 **Prochaine étape suggérée :**
 - Module auth-profils (inscription/connexion OTP SMS via Supabase Auth + profil UTILISATEUR).
+
+
+
+#####2
+## [2026-08-17] — Push initial GitHub
+
+**Objectif de l'étape :** Synchroniser le repo local avec GitHub.
+
+**Fichiers créés :** aucun
+**Fichiers modifiés :** aucun (configuration Git uniquement)
+
+**Décisions prises pendant cette étape :**
+- Remote Git corrigé vers https://github.com/a-money-56/dealer.git
+
+**Écarts par rapport à la spec initiale :** aucun
+
+**Reste à faire sur ce module :** terminé ✅
+
+**Prochaine étape suggérée :**
+- Module auth-profils (inscription/connexion OTP SMS + profil UTILISATEUR + activation boutique).
+
+
+
+## [2026-08-18] — Module auth-profils (OTP SMS + profil + activation boutique)
+
+**Objectif de l'étape :** Flux complet inscription/connexion OTP SMS (Twilio), profil utilisateur, activation de boutique (boutique_activee=true, verifie=false en attente d'appel De-Lect).
+
+**Fichiers créés :**
+- src/app/auth/page.tsx — page de connexion/inscription OTP avec normalisation +237 Cameroun
+- src/app/profil/page.tsx — page profil protégée (redirection /auth si non connecté), affichage badges colorés
+- src/app/profil/profil-form.tsx — formulaire de complétion du profil (nom, email, localisation)
+- src/app/boutique/nouvelle/page.tsx — page de création de boutique (protégée, refuse si déjà activée)
+- src/app/boutique/nouvelle/boutique-form.tsx — formulaire de création boutique + activation du flag
+- src/components/logout-button.tsx — bouton de déconnexion (client)
+- src/middleware.ts — middleware Next.js pour rafraîchir la session Supabase à chaque requête
+
+**Fichiers modifiés :**
+- src/components/ui/badge.tsx — ajout des variantes success/warning/destructive pour les statuts colorés
+
+**Scripts SQL exécutés (Supabase) :**
+- Création table `public.utilisateurs` (lié à auth.users via FK + trigger auto-création)
+- Création table `public.boutiques` (contrainte unique sur utilisateur_id)
+- Activation RLS + policies "own row only" sur les 2 tables
+- Trigger `on_auth_user_created` pour créer automatiquement la ligne utilisateurs à l'inscription
+
+**Décisions prises pendant cette étape :**
+- Normalisation automatique du numéro au format +237 (Cameroun) côté client
+- Badge "Vérifié" affiché publiquement uniquement quand verifie=true (pas de notation étoiles en V1, conformément à la spec)
+- L'activation de la boutique n'active PAS la visibilité publique (flag `verifie` reste false) — respecte la section 7 : appel manuel De-Lect requis avant publication
+- L'étape "Documents" du formulaire boutique n'a PAS été implémentée en V1 (conforme à la spec : "pas de KYC documentaire lourd")
+
+**Écarts par rapport à la spec initiale :** aucun (le comportement est exactement celui décrit dans les sections 5.5 et 7)
+
+**Reste à faire sur ce module :** terminé ✅
+
+**Prochaine étape suggérée :**
+- Module catalogue (table annonces, storage photos, calcul automatique de la marge, page "Mon catalogue" vendeur).
