@@ -91,3 +91,47 @@
 
 **Prochaine étape suggérée :**
 - Module catalogue (table annonces, storage photos, calcul automatique de la marge, page "Mon catalogue" vendeur).
+
+
+
+
+
+## [2026-08-18] — Module catalogue (annonces vendeur + catalogue public)
+
+**Objectif de l'étape :** Publication/modification d'annonces par le vendeur (photo Storage, marge auto), catalogue public avec recherche, masquage du prix fournisseur.
+
+**Fichiers créés :**
+- src/lib/marge.ts — miroir TS du barème de marge (spec §4) pour aperçu UI uniquement
+- src/app/catalogue/page.tsx — "Mon catalogue" vendeur (stats + table + lien Modifier)
+- src/app/catalogue/nouvelle/page.tsx — page ajout d'annonce (protégée)
+- src/app/catalogue/nouvelle/annonce-form.tsx — formulaire + upload photo Storage
+- src/app/catalogue/[id]/modifier/page.tsx — page modification (protégée par RLS)
+- src/app/catalogue/[id]/modifier/annonce-edit-form.tsx — formulaire d'édition
+- src/components/public-header.tsx — header public (logo + recherche + Mon compte)
+- src/components/annonce-card.tsx — carte produit publique (sans prix fournisseur)
+- src/app/recherche/page.tsx — résultats de recherche publics (SSR)
+
+**Fichiers modifiés :**
+- src/app/page.tsx — remplacé par l'accueil public (hero + "Les plus demandés")
+- src/app/profil/page.tsx — lien "Gérer mon catalogue"
+
+**Scripts SQL exécutés (Supabase) :**
+- Table public.annonces (+ marque, stock_quantite, disponible en colonne calculée) + index + trigger updated_at
+- Function calculer_marge + trigger annonces_appliquer_marge (le prix public est TOUJOURS calculé en BDD)
+- RLS annonces : public = vendeurs vérifiés uniquement ; vendeur = CRUD sur ses propres annonces
+- Bucket Storage annonces-photos (lecture publique + insert authentifié)
+- Policy lecture publique sur boutiques (nom public du vendeur, spec §5.1)
+
+**Décisions prises pendant cette étape :**
+- prix_vente/taux_marge jamais calculés côté client pour l'enregistrement (trigger = source de vérité)
+- Catalogue public en Server Components : les requêtes partent du serveur, aucun champ privé ne transite vers le navigateur
+- Nettoyage photo IA (rembg, spec §12) reporté à l'étape déploiement VPS (file asynchrone)
+
+**Écarts par rapport à la spec initiale :** aucun nouveau (les 5 écarts validés à l'étape 1 déjà consignés)
+
+**Reste à faire sur ce module :**
+- Nettoyage photo IA sur VPS (rembg en tâche asynchrone)
+- Bouton "Filtres" des résultats (écran 2) — filtre par catégorie, à ajouter si besoin après lancement
+
+**Prochaine étape suggérée :**
+- Module agent-negociation (state machine TS + LLM Groq + chat temps réel + création de Demande avec vendeurs alternatifs).

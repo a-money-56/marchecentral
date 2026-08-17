@@ -70,6 +70,14 @@ export default async function ProfilPage() {
     Activer ma boutique
   </a>
 )}
+{profil?.boutique_activee && (
+  <a
+    href="/catalogue"
+    className="block w-full rounded-md border border-border px-4 py-2 text-center text-sm font-medium hover:bg-muted"
+  >
+    Gérer mon catalogue
+  </a>
+)}
             <p className="flex items-center gap-2">
               <span className="font-medium">Statut vendeur :</span>
               {profil?.verifie ? (
