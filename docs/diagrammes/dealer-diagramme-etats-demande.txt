@@ -1,0 +1,13 @@
+stateDiagram-v2
+    [*] --> Creee
+    Creee --> ATraiter
+    ATraiter --> StockConfirme : Vendeur confirme le stock
+    ATraiter --> AnnuleeRuptureStock : Vendeur signale une rupture
+    StockConfirme --> LienEnvoye : Lien CinetPay envoye automatiquement
+    LienEnvoye --> Payee : Client paie
+    LienEnvoye --> AnnuleeSansPaiement : Delai depasse sans paiement
+    Payee --> EnLivraison
+    EnLivraison --> Cloturee
+    AnnuleeRuptureStock --> [*]
+    AnnuleeSansPaiement --> [*]
+    Cloturee --> [*]

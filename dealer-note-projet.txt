@@ -1,0 +1,418 @@
+PROJET "DEALER" — MARKETPLACE B2B/B2C DE MATÉRIEL ÉLECTRIQUE, BTP, PLOMBERIE ET TÉLÉCOM
+Porté par De-Lect Sarl (Cameroun)
+Document de conception — version consolidée
+
+====================================================================
+1. RÉSUMÉ DU CONCEPT
+====================================================================
+
+Dealer est une place de marché web qui centralise les stocks dispersés
+de matériel électrique, BTP, plomberie et réseaux/télécom au Cameroun.
+Le modèle est un "dropshipping inversé" : les entreprises et
+particuliers détenteurs de stock publient leurs produits ; les
+acheteurs recherchent et négocient via un agent conversationnel IA
+(chat médié, à la manière d'un chat anonymisé type NGL) ; De-Lect
+achète effectivement au prix fournisseur et revend au prix public
+(prix fournisseur + marge), en encaissant la différence.
+
+Aucune des deux parties (acheteur, vendeur) n'entre jamais en contact
+direct l'une avec l'autre. Toute communication passe par l'agent IA
+puis par un employé De-Lect. Seul De-Lect détient les coordonnées
+complètes (téléphone, email, localisation) des utilisateurs.
+
+====================================================================
+2. RÈGLE ABSOLUE
+====================================================================
+
+Les participants (acheteur et vendeur) ne communiquent jamais entre
+eux directement. Toute mise en relation transite par l'agent IA de
+négociation puis, pour la confirmation et la logistique, par un
+employé De-Lect. Seul De-Lect a accès aux coordonnées complètes des
+deux parties.
+
+====================================================================
+2 bis. CLARIFICATION DU MÉCANISME "CHAT MÉDIÉ ANONYMISÉ" (réf. NGL)
+====================================================================
+
+Le concept initial fait référence à NGL comme inspiration pour le
+principe d'anonymat. Il est important de préciser ce qui est
+réellement repris de ce modèle, et ce qui ne l'est pas.
+
+Fonctionnement de NGL (pour référence) :
+- Un lien unique associé à un compte est partagé publiquement
+- N'importe qui peut envoyer un message via ce lien, sans créer de
+  compte
+- Le serveur enregistre le message et des métadonnées sur
+  l'expéditeur (IP, user-agent, parfois compte lié), mais ces
+  informations ne sont jamais affichées au destinataire — seul le
+  texte du message apparaît
+- C'est un envoi à sens unique et asynchrone : pas de vraie
+  conversation bidirectionnelle dans le concept d'origine, le
+  destinataire ne peut pas répondre à l'expéditeur puisqu'il ignore
+  qui il est
+- Techniquement, le principe central est simple : une table de
+  messages où le destinataire ne voit jamais les métadonnées de
+  l'expéditeur — l'anonymat tient à ce que l'API choisit de ne pas
+  exposer au frontend, pas à une prouesse technique particulière
+
+Ce que Dealer reprend de ce principe, et ce qu'il ne reprend pas :
+- Dealer NE reproduit PAS de canal de message direct, même
+  anonymisé, entre acheteur et vendeur. Le vendeur n'est jamais
+  présent dans le chat. L'acheteur parle uniquement à l'agent IA ; le
+  vendeur est contacté séparément et hors plateforme, par téléphone,
+  par un employé De-Lect.
+- Dealer est donc plus proche, techniquement, d'un chatbot de
+  collecte structurée (formulaire conversationnel piloté par une
+  state machine, voir section 12) que d'un vrai relais de messages
+  anonymisé entre deux parties.
+- Le principe réellement conservé est celui du masquage des
+  coordonnées côté API : comme sur les sites d'annonces qui masquent
+  les numéros (ex. Leboncoin, Vinted, Airbnb), l'API ne renvoie
+  jamais numero_telephone/email dans les réponses envoyées au client
+  ou au vendeur ; seul un identifiant de conversation (demande_id)
+  fait le lien côté base de données.
+- Aucun mécanisme d'anonymisation supplémentaire n'est nécessaire au-
+  delà de cette règle de non-exposition des champs sensibles dans
+  l'API, puisqu'il n'y a jamais deux humains connectés en direct dans
+  le flux de Dealer.
+- Évolution possible mais hors périmètre V1 : un vrai chat
+  acheteur↔vendeur médié par l'IA (plus d'allers-retours en temps
+  réel entre les deux parties sans révéler leur identité) serait un
+  module distinct à concevoir séparément le moment venu.
+
+====================================================================
+3. ACTEURS
+====================================================================
+
+- Acheteur / Demandeur : particulier ou entreprise cherchant un produit
+- Vendeur / Fournisseur : entreprise ou particulier avec stock, disposant
+  d'une boutique publiée sur la plateforme
+- Agent IA de négociation : gère la conversation initiale, qualifie le
+  besoin, confirme le prix, collecte les coordonnées de l'acheteur, se
+  présente comme "l'assistant Dealer négociant pour le compte du
+  vendeur" (jamais comme le vendeur lui-même)
+- Employé De-Lect : traite les demandes qualifiées, vérifie le stock
+  par appel, déclenche le paiement, organise la livraison
+- Livreur sous-traitant : Yango, Gozem ou autre, contacté manuellement
+  par l'employé De-Lect en V1
+
+====================================================================
+4. MODÈLE ÉCONOMIQUE
+====================================================================
+
+Revente avec marge (pas de commission, pas d'abonnement vendeur — le
+vendeur ne paie jamais rien à De-Lect).
+
+- Le vendeur fixe son prix fournisseur (privé, jamais visible du public)
+- Une règle de marge automatique par défaut s'applique pour calculer
+  le prix de vente public affiché dans le catalogue
+- Le prix de vente reste ajustable manuellement par De-Lect avant
+  confirmation d'une demande (négociations spéciales, gros volumes)
+
+Barème de marge suggéré (à ajuster/affiner après lancement) :
+- Prix fournisseur < 10 000 FCFA : marge +30%
+- Entre 10 000 et 100 000 FCFA : marge +20%
+- Au-delà de 100 000 FCFA : marge +10%
+
+Chaque annonce est indépendante et liée à un seul vendeur. Un même
+produit (ex. "disjoncteur modulaire tétrapolaire Schneider Electric")
+peut apparaître plusieurs fois dans les résultats de recherche à des
+prix différents selon le vendeur — aucune fusion/déduplication de
+produits n'est nécessaire en V1.
+
+====================================================================
+5. PARCOURS UTILISATEUR COMPLET
+====================================================================
+
+5.1 Recherche et négociation
+- Le client recherche un produit
+- Si au moins un vendeur possède le produit, une ou plusieurs annonces
+  apparaissent (nom du vendeur, prix de vente, photo, bouton "Négocier")
+- Si aucun vendeur ne possède le produit, il n'apparaît pas dans les
+  résultats (le client se débrouille avec ce qui est disponible)
+- Le client clique "Négocier" sur l'annonce choisie
+- L'agent IA confirme le prix affiché et demande si cela convient
+- Si oui : l'agent IA demande le numéro de téléphone et le nom
+  d'entreprise/personne du client pour le recontacter
+- Une Demande est créée, avec statut "créée", visible en back-office.
+  En plus de l'annonce/du vendeur choisi par le client, la Demande
+  intègre automatiquement les coordonnées de TOUTES les autres
+  boutiques/vendeurs détenant potentiellement le même matériel
+  (issues des autres annonces correspondant à la recherche). Cette
+  liste de vendeurs alternatifs n'est visible qu'en back-office —
+  jamais montrée au client — et sert uniquement à fluidifier le
+  traitement par l'équipe De-Lect (voir 5.2)
+
+5.2 Traitement par De-Lect
+- Un employé De-Lect appelle le vendeur choisi par le client pour
+  confirmer la disponibilité réelle du stock
+- Cas A — Stock disponible : l'employé marque "stock confirmé" en
+  back-office, ce qui déclenche automatiquement l'envoi d'un lien de
+  paiement CinetPay au client par SMS/WhatsApp
+- Cas B — Stock indisponible (rupture) chez le vendeur choisi :
+  grâce à la liste de vendeurs alternatifs jointe à la Demande,
+  l'employé peut immédiatement appeler le vendeur alternatif suivant
+  sans faire refaire une recherche au client. Si un vendeur alternatif
+  confirme le stock, la Demande est ré-associée à cette nouvelle
+  annonce (avec, le cas échéant, un nouveau prix de vente) et le
+  parcours reprend normalement au cas A
+- Cas C — Aucun vendeur (choisi ou alternatif) ne confirme le stock :
+  la demande est marquée "annulée — rupture de stock" et le client en
+  est informé
+
+5.3 Paiement
+- Le client règle via le lien CinetPay envoyé automatiquement
+- Si le paiement est effectué : la demande passe au statut "payée"
+- Si le client ne paie pas dans un délai raisonnable : la demande
+  passe au statut "annulée — sans paiement"
+
+5.4 Livraison et clôture
+- Une fois le paiement confirmé, l'employé De-Lect organise la
+  livraison avec un sous-traitant (Yango, Gozem, ou autre) — gestion
+  manuelle en V1, sans intégration API
+- Une fois le produit livré, la demande est clôturée
+- Les coordonnées du vendeur et du client sont ajoutées/mises à jour
+  dans le répertoire de contacts partenaires de De-Lect
+
+5.5 Publication d'une boutique (côté vendeur)
+- Tout utilisateur peut activer une boutique sur son compte (pas de
+  compte séparé "vendeur" — un même compte peut acheter et vendre)
+- Informations requises : nom entreprise ou nom propre, téléphone
+  valide (vérifié par OTP), email, adresse/localisation
+- Une fois la boutique créée, le vendeur publie ses produits : nom,
+  prix fournisseur, photo, description (facultative)
+- La boutique/les annonces ne deviennent visibles publiquement
+  qu'après un premier appel de vérification par De-Lect (voir section 7)
+
+====================================================================
+6. CYCLE DE VIE D'UNE DEMANDE (statuts)
+====================================================================
+
+créée
+  → à traiter
+  → (essai vendeur alternatif si rupture chez le vendeur choisi — en
+     boucle sur la liste des vendeurs alternatifs joints à la Demande)
+  → stock confirmé → lien envoyé → payée → en livraison → clôturée
+  → annulée (rupture de stock chez tous les vendeurs, choisi et
+     alternatifs)                           [depuis "à traiter"]
+  → annulée (sans paiement / délai dépassé)  [depuis "lien envoyé"]
+
+====================================================================
+7. VÉRIFICATION DES VENDEURS
+====================================================================
+
+Approche légère, adaptée à une petite équipe, en trois niveaux :
+
+1. Vérification téléphonique automatique (OTP par SMS) à l'inscription
+   — élimine les faux numéros
+2. Appel manuel de De-Lect avant mise en ligne publique d'une nouvelle
+   boutique/annonce — confirme que l'entreprise existe réellement et
+   détient bien le type de stock annoncé. C'est aussi le moment de
+   collecter les informations pour le répertoire de contacts.
+3. Statut de confiance évolutif — après plusieurs demandes traitées
+   sans incident, le vendeur passe "vérifié" en interne. Utilisé pour
+   prioriser les appels en back-office quand plusieurs vendeurs
+   proposent un produit similaire. Pas nécessairement affiché
+   publiquement au client.
+
+Pas de KYC documentaire lourd en V1 — l'appel manuel et l'historique
+transactionnel suffisent au lancement.
+
+====================================================================
+8. PAIEMENT
+====================================================================
+
+- Intégration CinetPay déjà en place (compte production, clés API,
+  pont de paiement Node.js déployé sur VPS OVHcloud — partagé avec
+  le projet BlakRock)
+- Le lien de paiement est généré et envoyé automatiquement dès que
+  l'employé marque "stock confirmé" — pas d'intervention manuelle de
+  collecte d'argent par téléphone
+- Le reversement au vendeur (montant du prix fournisseur) se fait
+  manuellement par De-Lect en V1 (mobile money/virement) — pas
+  d'automatisation de payout au lancement, à envisager plus tard
+
+====================================================================
+9. LIVRAISON
+====================================================================
+
+- Sous-traitants tiers (Yango, Gozem, ou autre) contactés
+  manuellement par l'employé De-Lect en V1
+- Aucune intégration API de livraison nécessaire au lancement
+
+====================================================================
+10. MODÈLE DE DONNÉES (entités principales)
+====================================================================
+
+UTILISATEUR
+  id, nom_entreprise_ou_personne, telephone, email, localisation,
+  boutique_activee (bool), verifie (bool)
+
+BOUTIQUE (liée à un Utilisateur, optionnelle)
+  id, utilisateur_id, nom_public, adresse
+
+ANNONCE (liée à une Boutique)
+  id, boutique_id, nom_produit, description, photo_url, categorie,
+  prix_fournisseur (privé), taux_marge, prix_vente (public),
+  disponible (bool)
+
+DEMANDE
+  id, utilisateur_id (acheteur), annonce_id (vendeur actuellement
+  retenu), statut, date_creation, numero_client, nom_entreprise_client
+
+DEMANDE_VENDEUR_ALTERNATIF (table de liaison, interne back-office
+uniquement, jamais exposée au client)
+  id, demande_id, annonce_id (annonce d'un vendeur alternatif détenant
+  potentiellement le même matériel), ordre_priorite, statut_contact
+  (non contacté / contacté / rupture confirmée / stock confirmé)
+
+PAIEMENT (lié à une Demande)
+  id, demande_id, montant, statut_cinetpay, date_paiement
+
+LIVRAISON (liée à une Demande)
+  id, demande_id, sous_traitant, statut
+
+CONTACT (répertoire partenaires)
+  id, utilisateur_id, type_relation, date_ajout
+
+====================================================================
+11. ARCHITECTURE TECHNIQUE
+====================================================================
+
+Choix : monolithe modulaire (pas de vrais microservices — trop lourd
+en infra/complexité pour un lancement en solo avec ressources
+gratuites). Un seul projet, mais des modules strictement séparés en
+dossiers, pour que le développement (y compris assisté par IA) reste
+gérable module par module sans avoir à charger tout le projet en
+contexte à chaque fois.
+
+Modules :
+- auth-profils (comptes, boutique optionnelle, vérification OTP)
+- catalogue (annonces, prix fournisseur privé / prix vente public,
+  marge, nettoyage photo IA — voir détail architecture en section 12)
+- agent-negociation (chat médié — voir détail architecture en section 12)
+- commandes (cycle de vie Demande → statuts)
+- paiement (service partagé CinetPay, réutilisable avec BlakRock —
+  seul module qui peut légitimement être extrait en service séparé
+  dès le départ, puisqu'il sert déjà un autre projet)
+- livraison (gestion manuelle des sous-traitants en V1)
+- contacts (répertoire fournisseurs/clients)
+- back-office (interface De-Lect : traitement des demandes,
+  vérification vendeurs, ajustement des prix/marges)
+
+====================================================================
+12. STACK TECHNIQUE RECOMMANDÉE
+====================================================================
+
+- Frontend + backend applicatif : Next.js, auto-hébergé sur le VPS
+  OVHcloud existant (PM2 + Nginx, même pattern que
+  blakrock-payment-bridge) — coût marginal nul puisque l'infra est
+  déjà payée pour BlakRock. Vercel (plan gratuit "Hobby") est écarté :
+  ses conditions d'utilisation interdisent l'usage commercial, or
+  Dealer encaisse des paiements dès le lancement
+- Base de données + authentification : Supabase managé, offre
+  gratuite (500 Mo, largement suffisant en V1), cohérent avec la
+  stack déjà utilisée sur BlakRock. Point de vigilance : les projets
+  gratuits Supabase sont mis en pause après 7 jours d'inactivité —
+  à contourner avec un ping automatique gratuit (GitHub Actions ou
+  UptimeRobot) toutes les quelques heures. Un Supabase auto-hébergé
+  complet est écarté : il nécessite 4 à 8 Go de RAM à lui seul, trop
+  lourd pour le VPS actuel déjà partagé avec BlakRock
+- Agent de négociation — architecture en deux couches, pas un LLM
+  "ouvert" :
+  1. Une state machine déterministe en TypeScript pilote le
+     déroulement (confirmer le prix → demander si ça convient →
+     demander le numéro → demander le nom d'entreprise → clôturer).
+     La collecte des données personnelles (numéro, nom) est faite par
+     ce code déterministe, jamais directement par le LLM.
+  2. Un appel LLM sert uniquement d'appoint : reformuler les messages
+     de façon naturelle et interpréter les réponses hors script (ex.
+     négociation légère, question inattendue du client). Le LLM ne
+     stocke ni ne traite les données personnelles brutes.
+  Fournisseur LLM recommandé : Groq (palier gratuit, modèle
+  Llama 3.3 70B), pour sa rapidité de réponse et son usage de modèles
+  open-source. Filet de secours en cas de dépassement du quota
+  gratuit Groq : Google Gemini API (palier gratuit plus généreux en
+  volume, mais dont les conditions autorisent l'usage des prompts
+  pour l'entraînement de leurs modèles — raison supplémentaire de ne
+  jamais y faire transiter de données personnelles brutes)
+- Transport temps réel du chat : Supabase Realtime, déjà inclus dans
+  l'offre gratuite Supabase utilisée pour la base de données —
+  aucune brique supplémentaire à ajouter
+- Nettoyage photo IA (écran "Mon catalogue", ajout d'annonce) —
+  suppression de fond + recadrage centré + recomposition sur fond uni
+  clair, pour un rendu catalogue homogène et professionnel :
+  * OPTION PRIORITAIRE : rembg (Python, licence MIT), auto-hébergé en
+    tâche asynchrone sur le VPS OVHcloud existant. Licence sans
+    ambiguïté pour un usage commercial fermé — préférable pour une
+    entreprise avec du code propriétaire. Charge serveur limitée en
+    V1 vu la fréquence d'usage (publication d'annonce, pas un flux
+    temps réel), à traiter en file d'attente plutôt qu'en bloquant la
+    requête. À surveiller/isoler sur une instance dédiée si le volume
+    grossit fortement.
+  * OPTION ALTERNATIVE, non exclue : @imgly/background-removal,
+    librairie open source qui traite l'image directement dans le
+    navigateur du vendeur (zéro charge serveur, zéro limite de
+    volume). Point de vigilance : distribuée sous licence AGPL, dont
+    les implications pour un service commercial fermé restent à
+    clarifier (à vérifier auprès d'un juriste ou directement auprès
+    d'IMG.LY avant tout usage en production) — c'est cette incertitude
+    qui la relègue en option secondaire plutôt qu'en choix par défaut
+  Dans les deux cas, le recadrage et la recomposition sur fond uni se
+  font ensuite côté navigateur via l'API Canvas native, sans
+  dépendance supplémentaire
+- Paiement : service Node.js CinetPay déjà déployé sur le VPS
+  OVHcloud (blakrock-payment-bridge), réutilisé/étendu pour Dealer
+
+====================================================================
+13. PÉRIMÈTRE MVP vs PHASES SUIVANTES
+====================================================================
+
+Inclus en V1 :
+- Recherche, négociation IA, création de Demande
+- Vérification vendeur légère (OTP + appel manuel)
+- Marge automatique par défaut, ajustable manuellement
+- Paiement CinetPay automatisé côté client
+- Livraison et reversement vendeur gérés manuellement
+- Répertoire de contacts basique (table simple, pas de module CRM)
+
+Repoussé à une phase ultérieure :
+- Intégration API des livreurs (Yango/Gozem)
+- Automatisation du reversement aux vendeurs
+- Module CRM dédié pour le répertoire de contacts
+- Expansion multi-secteurs (au-delà d'électrique/BTP/plomberie/télécom)
+- Matching/déduplication de produits identiques entre vendeurs
+
+====================================================================
+14. POINTS ENCORE OUVERTS
+====================================================================
+
+- Barème définitif de marge par palier (celui proposé en section 4
+  est une base de départ, à ajuster avec les premiers retours terrain)
+- Délai précis avant annulation automatique d'une Demande sans paiement
+- Modalités exactes du reversement manuel aux vendeurs (fréquence,
+  mode : mobile money, virement)
+- Nom de marque "Dealer" à valider (pas de conflit identifié à ce
+  stade, à vérifier néanmoins avant tout dépôt de marque)
+
+====================================================================
+15. RISQUES IDENTIFIÉS ET MITIGATIONS
+====================================================================
+
+- Faux stock annoncé par un vendeur → mitigé par l'appel de
+  vérification avant mise en ligne + statut de confiance évolutif
+- Client refuse de payer après négociation → mitigé par l'annulation
+  automatique après délai sans paiement
+- Charge manuelle des employés De-Lect (appels systématiques) → viable
+  tant que le volume reste faible ; à surveiller comme goulot
+  d'étranglement si la demande croît, avec possibilité d'automatiser
+  davantage les notifications aux vendeurs plus tard
+- Confusion possible si l'agent IA se faisait passer pour le vendeur
+  lui-même → mitigé en le faisant se présenter comme l'assistant
+  Dealer négociant pour le compte du vendeur, sans révéler qu'il
+  s'agit d'une IA ni prétendre être l'entreprise vendeuse elle-même
+- Fuite de données personnelles via le fournisseur LLM tiers (numéro,
+  nom du client transitant par un service externe) → mitigé en
+  cantonnant le LLM à la reformulation des messages uniquement ; la
+  collecte et le stockage des données personnelles restent gérés par
+  du code déterministe, jamais transmis au LLM

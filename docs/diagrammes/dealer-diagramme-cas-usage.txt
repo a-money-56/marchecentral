@@ -1,0 +1,35 @@
+flowchart LR
+    Acheteur(["Acheteur / Demandeur"])
+    Vendeur(["Vendeur / Fournisseur"])
+    Livreur(["Livreur sous-traitant"])
+    Employe(["Employe De-Lect"])
+
+    subgraph Systeme["Plateforme Dealer"]
+        UC1(("Rechercher un produit"))
+        UC2(("Negocier via l'agent IA"))
+        UC3(("Creer boutique et publier annonces"))
+        UC4(("Traiter une demande"))
+        UC5(("Confirmer disponibilite du stock"))
+        UC6(("Envoyer lien de paiement"))
+        UC7(("Payer la commande"))
+        UC8(("Organiser la livraison"))
+        UC9(("Consulter repertoire de contacts"))
+        UC10(("Ajuster marge et prix de vente"))
+        UC11(("Verifier un nouveau vendeur"))
+    end
+
+    Acheteur --> UC1
+    Acheteur --> UC2
+    Acheteur --> UC7
+
+    Vendeur --> UC3
+
+    Employe --> UC4
+    Employe --> UC5
+    Employe --> UC6
+    Employe --> UC8
+    Employe --> UC9
+    Employe --> UC10
+    Employe --> UC11
+
+    Livreur --> UC8

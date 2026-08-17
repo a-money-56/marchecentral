@@ -1,0 +1,73 @@
+erDiagram
+    UTILISATEUR ||--o| BOUTIQUE : possede
+    BOUTIQUE ||--o{ ANNONCE : publie
+    UTILISATEUR ||--o{ DEMANDE : initie
+    ANNONCE ||--o{ DEMANDE : concerne
+    DEMANDE ||--o| PAIEMENT : genere
+    DEMANDE ||--o| LIVRAISON : declenche
+    UTILISATEUR ||--o{ CONTACT : figure_dans
+    DEMANDE ||--o{ DEMANDE_VENDEUR_ALTERNATIF : reference
+    ANNONCE ||--o{ DEMANDE_VENDEUR_ALTERNATIF : listee_comme_alternative
+
+    UTILISATEUR {
+        string id
+        string nom
+        string telephone
+        string email
+        string localisation
+        boolean boutique_activee
+        boolean verifie
+    }
+    BOUTIQUE {
+        string id
+        string utilisateur_id
+        string nom_public
+        string adresse
+    }
+    ANNONCE {
+        string id
+        string boutique_id
+        string nom_produit
+        string description
+        string photo_url
+        string categorie
+        decimal prix_fournisseur
+        decimal taux_marge
+        decimal prix_vente
+        boolean disponible
+    }
+    DEMANDE {
+        string id
+        string utilisateur_id
+        string annonce_id
+        string statut
+        datetime date_creation
+        string numero_client
+        string nom_entreprise_client
+    }
+    PAIEMENT {
+        string id
+        string demande_id
+        decimal montant
+        string statut_cinetpay
+        datetime date_paiement
+    }
+    LIVRAISON {
+        string id
+        string demande_id
+        string sous_traitant
+        string statut
+    }
+    CONTACT {
+        string id
+        string utilisateur_id
+        string type_relation
+        datetime date_ajout
+    }
+    DEMANDE_VENDEUR_ALTERNATIF {
+        string id
+        string demande_id
+        string annonce_id
+        int ordre_priorite
+        string statut_contact
+    }
