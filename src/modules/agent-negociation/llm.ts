@@ -124,7 +124,8 @@ const systemeReponse = (a: InfoAnnoncePublique) =>
   `${a.description ? `, description : ${a.description}` : ""}. ` +
   `Règles : réponse courte (3 phrases max), en français, ton professionnel et chaleureux. ` +
   `Tu ne demandes JAMAIS de données personnelles dans cette réponse. ` +
-  `Tu ne promets JAMAIS de remise garantie : un agent Dealer confirme les conditions lors de l'appel.`;
+  `Tu ne promets JAMAIS de remise garantie : tu peux dire que tu vérifies auprès du vendeur si un meilleur prix est possible et que tu reviens vers le client rapidement. ` +
+  `Ton ton : le client est prioritaire, sa demande sera traitée au plus vite.`;
 
 export async function reponseHorsScript(
   intent: "refuse" | "negocier" | "question",

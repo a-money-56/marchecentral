@@ -23,6 +23,18 @@ export function messageInitial(ctx: ContexteAnnonce): string {
   );
 }
 
+// Recentrage "client prioritaire" : le client se sent écouté et pris en
+// charge, et la conversation bascule vers la collecte des coordonnées.
+export function messageRecentrage(): string {
+  return (
+    `Je vous comprends parfaitement, et votre demande est ma priorité. ` +
+    `Voici ce que je fais : je transmets immédiatement votre dossier à notre équipe ` +
+    `pour vérifier si un meilleur prix peut vous être accordé, et je reviens vers ` +
+    `vous dans les plus brefs délais. Pour cela, j'ai besoin de votre numéro de ` +
+    `téléphone afin de vous recontacter en priorité.`
+  );
+}
+
 export function extraireTelephone(texte: string): string | null {
   const compact = texte.replace(/[\s.\-()]/g, "");
   const m = compact.match(/(?:\+?237)?([26]\d{8})/);
@@ -40,7 +52,7 @@ export function classerDeterministe(texte: string): Intent | null {
 
 export type Transition = {
   nextEtat: Etat;
-  reponse: string | null; // null = le service doit générer via LLM (hors-script)
+  reponse: string | null; // null = le service génère via LLM (hors-script)
   action?: "creer_demande";
   numero?: string;
   nom?: string;
@@ -51,6 +63,7 @@ export function transition(
   intent: Intent,
   messageClient: string,
   nbRefus: number,
+  recentrage = false,
 ): Transition {
   switch (etat) {
     case "attente_accord_prix": {
@@ -71,7 +84,11 @@ export function transition(
         }
         return { nextEtat: "attente_accord_prix", reponse: null };
       }
-      // negocier / question → réponse naturelle LLM, on reste dans l'état
+      // negocier / question : au 3e message sans décision, recentrage
+      // prioritaire qui fait avancer vers la collecte des coordonnées
+      if (recentrage) {
+        return { nextEtat: "attente_numero", reponse: messageRecentrage() };
+      }
       return { nextEtat: "attente_accord_prix", reponse: null };
     }
 
@@ -97,7 +114,7 @@ export function transition(
         return {
           nextEtat: "terminee",
           reponse:
-            "Merci ! Votre demande a bien été enregistrée. Un agent Dealer vous contactera très vite pour confirmer la disponibilité et vous envoyer le lien de paiement.",
+            "Merci ! Votre demande a bien été enregistrée. Un agent Dealer vous contactera très vite pour confirmer la disponibilité et vous envoyer le lien de paiement au cas où vous souhaiterez régler par mobile.",
           nom,
           action: "creer_demande",
         };

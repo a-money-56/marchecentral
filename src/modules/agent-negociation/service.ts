@@ -200,7 +200,13 @@ export async function traiterMessageClient(
       ? (classerDeterministe(texte) ?? (await classerIntent(texte)))
       : "accept";
 
-  const t = transition(convo.etat, intent, texte, convo.nb_refus);
+  // Boucle de négociation : au 3e message client sans décision claire,
+  // recentrage prioritaire vers la collecte des coordonnées.
+  const historique = await lireMessages(conversationId);
+  const nbClient = historique.filter((m) => m.role === "client").length;
+  const recentrage = convo.etat === "attente_accord_prix" && nbClient >= 3;
+
+  const t = transition(convo.etat, intent, texte, convo.nb_refus, recentrage);
 
   let reponse = t.reponse;
   if (reponse === null) {
