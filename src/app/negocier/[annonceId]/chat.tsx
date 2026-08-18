@@ -34,25 +34,25 @@ export function ChatNegociation({
   const [demande, setDemande] = useState<{ id: string; numero: string } | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
-const initStarted = useRef(false);
+  const initStarted = useRef(false);
 
-useEffect(() => {
-  if (initStarted.current) return;
-  initStarted.current = true;
-  (async () => {
-    const res = await fetch("/api/negociation/init", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ annonceId, termeRecherche }),
-    });
-    const data = await res.json();
-    if (res.ok) {
-      setConversationId(data.conversationId);
-      setMessages(data.messages);
-    }
-    setLoading(false);
-  })();
-}, [annonceId, termeRecherche]);
+  useEffect(() => {
+    if (initStarted.current) return;
+    initStarted.current = true;
+    (async () => {
+      const res = await fetch("/api/negociation/init", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ annonceId, termeRecherche }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setConversationId(data.conversationId);
+        setMessages(data.messages);
+      }
+      setLoading(false);
+    })();
+  }, [annonceId, termeRecherche]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -142,8 +142,15 @@ useEffect(() => {
             <p className="font-semibold">Demande {demande.numero} créée ✅</p>
             <p className="mt-1 text-xs">
               Un agent Dealer vous contactera très vite au numéro indiqué pour
-              confirmer le stock et vous envoyer le lien de paiement.
+              confirmer le stock et vous envoyer le lien de paiement au cas où
+              vous souhaiterez régler par mobile.
             </p>
+            <a
+              href={`/demande/${demande.id}`}
+              className="mt-2 inline-block text-sm font-medium text-primary hover:underline"
+            >
+              Voir le suivi de ma demande →
+            </a>
           </div>
         )}
         <div ref={bottomRef} />
