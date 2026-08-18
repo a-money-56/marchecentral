@@ -69,23 +69,27 @@ export async function creerOuReprendreConversation(
 ): Promise<ResultatInit> {
   const admin = createSupabaseAdmin();
 
-  let query = admin
-    .from("conversations")
-    .select("*")
-    .eq("annonce_id", annonceId)
-    .eq("statut", "en_cours");
-  if (identite.userId) query = query.eq("utilisateur_id", identite.userId);
-  else if (identite.token) query = query.eq("token", identite.token);
-  else return { error: "identite manquante" };
+  // Chercher une conversation existante uniquement si un identifiant est présent
+  if (identite.userId || identite.token) {
+    let query = admin
+      .from("conversations")
+      .select("*")
+      .eq("annonce_id", annonceId)
+      .eq("statut", "en_cours");
+    if (identite.userId) query = query.eq("utilisateur_id", identite.userId);
+    else query = query.eq("token", identite.token);
 
-  const { data: existante } = await query.maybeSingle();
-  if (existante) {
-    return {
-      conversation: existante as ConversationRow,
-      messages: await lireMessages(existante.id),
-    };
+    const { data: existante } = await query.maybeSingle();
+    if (existante) {
+      return {
+        conversation: existante as ConversationRow,
+        messages: await lireMessages(existante.id),
+      };
+    }
   }
 
+  // Créer une nouvelle conversation
+  // (cas normal, OU premier accès invité sans cookie : on génère un token)
   const token = identite.token ?? crypto.randomUUID();
   const { data: conversation, error } = await admin
     .from("conversations")
