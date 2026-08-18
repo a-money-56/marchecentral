@@ -43,7 +43,7 @@ export default async function RecherchePage({ searchParams }: Props) {
         ) : (
           <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
             {list.map((a) => (
-              <AnnonceCard key={a.id} annonce={a} />
+<AnnonceCard key={a.id} annonce={a} termeRecherche={q ?? null} />
             ))}
           </div>
         )}
