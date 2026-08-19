@@ -1,0 +1,202 @@
+import { redirect } from "next/navigation";
+import Link from "next/link";
+import { createSupabaseAdmin } from "@/lib/supabase/admin";
+import { Badge } from "@/components/ui/badge";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { ActionsPanel } from "./actions-panel";
+
+type Props = { params: Promise<{ id: string }> };
+
+function BadgeStatut({ statut }: { statut: string }) {
+  if (statut.startsWith("annulee")) return <Badge variant="destructive">Annulée</Badge>;
+  switch (statut) {
+    case "creee": return <Badge variant="secondary">Créée</Badge>;
+    case "a_traiter": return <Badge variant="warning">À traiter</Badge>;
+    case "stock_confirme": return <Badge variant="success">Stock confirmé</Badge>;
+    case "lien_envoye": return <Badge variant="warning">Lien envoyé</Badge>;
+    case "payee": return <Badge variant="success">Payée</Badge>;
+    case "en_livraison": return <Badge variant="warning">En livraison</Badge>;
+    case "cloturee": return <Badge variant="success">Clôturée</Badge>;
+    default: return <Badge variant="secondary">{statut}</Badge>;
+  }
+}
+
+function BadgeStatutContact({ statut }: { statut: string }) {
+  switch (statut) {
+    case "contacté": return <Badge variant="warning">Contacté</Badge>;
+    case "rupture confirmée": return <Badge variant="destructive">Rupture confirmée</Badge>;
+    case "stock confirmé": return <Badge variant="success">Stock confirmé</Badge>;
+    default: return <Badge variant="secondary">Non contacté</Badge>;
+  }
+}
+
+function extraireBoutique(annonce: any) {
+  return Array.isArray(annonce?.boutiques) ? annonce?.boutiques?.[0] : annonce?.boutiques;
+}
+
+function extraireUtilisateur(boutique: any) {
+  return Array.isArray(boutique?.utilisateurs) ? boutique?.utilisateurs?.[0] : boutique?.utilisateurs;
+}
+
+export default async function AdminDemandeDetailPage({ params }: Props) {
+  const { id } = await params;
+  const admin = createSupabaseAdmin();
+
+  const { data: demande } = await admin
+    .from("demandes")
+    .select(
+      "id, numero_affichage, statut, date_creation, quantite, numero_client, nom_entreprise_client, annonces(id, nom_produit, prix_vente, prix_fournisseur, boutique_id, boutiques(nom_public, adresse, utilisateurs(nom_entreprise_ou_personne, telephone)))",
+    )
+    .eq("id", id)
+    .single();
+
+  if (!demande) redirect("/admin/demandes");
+
+  const { data: alternatifs } = await admin
+    .from("demandes_vendeur_alternatif")
+    .select(
+      "id, ordre_priorite, statut_contact, annonces(nom_produit, prix_vente, prix_fournisseur, boutiques(nom_public, utilisateurs(nom_entreprise_ou_personne, telephone)))",
+    )
+    .eq("demande_id", id)
+    .order("ordre_priorite", { ascending: true });
+
+  const annonce = Array.isArray(demande.annonces) ? demande.annonces[0] : demande.annonces;
+  const boutiqueChoisie = extraireBoutique(annonce);
+  const vendeurChoisi = extraireUtilisateur(boutiqueChoisie);
+  const marge = annonce ? annonce.prix_vente - annonce.prix_fournisseur : 0;
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <Link href="/admin/demandes" className="text-muted-foreground hover:text-foreground">
+            ←
+          </Link>
+          <h1 className="text-xl font-bold">{demande.numero_affichage}</h1>
+          <BadgeStatut statut={demande.statut} />
+        </div>
+        <span className="text-sm text-muted-foreground">
+          Créée le {new Date(demande.date_creation).toLocaleString("fr-FR")}
+        </span>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-3">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Client</CardTitle>
+            <CardDescription>Coordonnées complètes — visible uniquement De-Lect</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-1 text-sm">
+            <p><span className="font-medium">Nom :</span> {demande.nom_entreprise_client ?? "—"}</p>
+            <p><span className="font-medium">Téléphone :</span> {demande.numero_client ?? "—"}</p>
+            <p><span className="font-medium">Quantité :</span> {demande.quantite}</p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Vendeur choisi</CardTitle>
+            <CardDescription>À appeler pour confirmer le stock</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-1 text-sm">
+            <p><span className="font-medium">Boutique :</span> {boutiqueChoisie?.nom_public ?? "—"}</p>
+            <p><span className="font-medium">Entreprise :</span> {vendeurChoisi?.nom_entreprise_ou_personne ?? "—"}</p>
+            <p><span className="font-medium">Téléphone :</span> {vendeurChoisi?.telephone ?? "—"}</p>
+            <p><span className="font-medium">Adresse :</span> {boutiqueChoisie?.adresse ?? "—"}</p>
+          </CardContent>
+        </Card>
+        <ActionsPanel demandeId={demande.id} statut={demande.statut} />
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Produit & marge</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Produit</TableHead>
+                <TableHead>Prix fournisseur</TableHead>
+                <TableHead>Prix de vente</TableHead>
+                <TableHead>Marge De-Lect</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              <TableRow>
+                <TableCell className="font-medium">{annonce?.nom_produit ?? "—"}</TableCell>
+                <TableCell>{annonce?.prix_fournisseur?.toLocaleString("fr-FR")} FCFA</TableCell>
+                <TableCell>{annonce?.prix_vente?.toLocaleString("fr-FR")} FCFA</TableCell>
+                <TableCell className="font-semibold text-primary">
+                  {marge.toLocaleString("fr-FR")} FCFA
+                </TableCell>
+              </TableRow>
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">
+            Vendeurs alternatifs ({alternatifs?.length ?? 0})
+          </CardTitle>
+          <CardDescription>
+            À contacter dans l'ordre si rupture chez le vendeur choisi
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {!alternatifs || alternatifs.length === 0 ? (
+            <p className="py-4 text-center text-sm text-muted-foreground">
+              Aucun vendeur alternatif pour cette demande.
+            </p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Ordre</TableHead>
+                  <TableHead>Boutique</TableHead>
+                  <TableHead>Produit</TableHead>
+                  <TableHead>Prix vente</TableHead>
+                  <TableHead>Téléphone</TableHead>
+                  <TableHead>Statut contact</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {alternatifs.map((alt) => {
+                  const altAnnonce = Array.isArray(alt.annonces) ? alt.annonces[0] : alt.annonces;
+                  const altBoutique = extraireBoutique(altAnnonce);
+                  const altVendeur = extraireUtilisateur(altBoutique);
+                  return (
+                    <TableRow key={alt.id}>
+                      <TableCell className="font-medium">{alt.ordre_priorite}</TableCell>
+                      <TableCell>{altBoutique?.nom_public ?? "—"}</TableCell>
+                      <TableCell>{altAnnonce?.nom_produit ?? "—"}</TableCell>
+                      <TableCell>{altAnnonce?.prix_vente?.toLocaleString("fr-FR")} FCFA</TableCell>
+                      <TableCell>{altVendeur?.telephone ?? "—"}</TableCell>
+                      <TableCell><BadgeStatutContact statut={alt.statut_contact} /></TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
