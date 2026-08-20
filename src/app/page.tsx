@@ -1,6 +1,8 @@
 import { AnnonceCard } from "@/components/annonce-card";
 import { PublicHeader } from "@/components/public-header";
+import { VendeursCarousel } from "@/components/vendeurs-carousel";
 import { createSupabaseServer } from "@/lib/supabase/server";
+import { getDecouverteVendeurs } from "@/modules/catalogue/decouverte-vendeurs";
 
 export default async function HomePage() {
   const supabase = await createSupabaseServer();
@@ -14,6 +16,7 @@ export default async function HomePage() {
     .limit(6);
 
   const list = annonces ?? [];
+  const decouverte = await getDecouverteVendeurs();
 
   return (
     <div className="min-h-screen bg-muted">
@@ -29,6 +32,18 @@ export default async function HomePage() {
             disponibles chez plusieurs vendeurs au Cameroun.
           </p>
         </section>
+
+        {decouverte.length > 0 && (
+          <section className="mt-8">
+            <div className="mb-4">
+              <h2 className="text-lg font-bold">Découvrez nos vendeurs</h2>
+              <p className="text-xs text-muted-foreground">
+                Un produit de chaque boutique vérifiée de la plateforme
+              </p>
+            </div>
+            <VendeursCarousel items={decouverte} />
+          </section>
+        )}
 
         <section className="mt-8">
           <h2 className="mb-4 text-lg font-bold">Les plus demandés</h2>
