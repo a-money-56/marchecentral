@@ -1,21 +1,45 @@
 import { AnnonceCard } from "@/components/annonce-card";
 import { PublicHeader } from "@/components/public-header";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { createSupabaseServer } from "@/lib/supabase/server";
 
-type Props = { searchParams: Promise<{ q?: string }> };
+type Props = {
+  searchParams: Promise<{
+    q?: string;
+    categorie?: string;
+    prix_min?: string;
+    prix_max?: string;
+    tri?: string;
+  }>;
+};
+
+const selectClass =
+  "h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring";
 
 export default async function RecherchePage({ searchParams }: Props) {
-  const { q } = await searchParams;
+  const { q, categorie, prix_min, prix_max, tri } = await searchParams;
   const supabase = await createSupabaseServer();
 
+  // Catégories distinctes (pour le filtre)
+  const { data: rowsCategories } = await supabase
+    .from("annonces")
+    .select("categorie")
+    .eq("disponible", true);
+
+  const listeCategories = Array.from(
+    new Set((rowsCategories ?? []).map((r) => r.categorie).filter(Boolean)),
+  ).sort();
+
+  // Requête principale avec filtres dynamiques
   let query = supabase
     .from("annonces")
     .select(
       "id, nom_produit, marque, photo_url, categorie, prix_vente, boutiques(nom_public)",
     )
-    .eq("disponible", true)
-    .order("created_at", { ascending: false })
-    .limit(50);
+    .eq("disponible", true);
 
   if (q && q.trim().length > 0) {
     const term = `%${q.trim()}%`;
@@ -24,26 +48,143 @@ export default async function RecherchePage({ searchParams }: Props) {
     );
   }
 
-  const { data: annonces } = await query;
+  if (categorie && categorie !== "toutes") {
+    query = query.eq("categorie", categorie);
+  }
+
+  const min = parseInt(prix_min ?? "", 10);
+  if (!Number.isNaN(min)) query = query.gte("prix_vente", min);
+
+  const max = parseInt(prix_max ?? "", 10);
+  if (!Number.isNaN(max)) query = query.lte("prix_vente", max);
+
+  // Tri
+  const ordered =
+    tri === "prix_asc"
+      ? query.order("prix_vente", { ascending: true })
+      : tri === "prix_desc"
+        ? query.order("prix_vente", { ascending: false })
+        : query.order("created_at", { ascending: false });
+
+  const { data: annonces } = await ordered.limit(50);
   const list = annonces ?? [];
+
+  const filtresActifs = Boolean(
+    (q && q.trim()) ||
+      (categorie && categorie !== "toutes") ||
+      prix_min ||
+      prix_max,
+  );
 
   return (
     <div className="min-h-screen bg-muted">
       <PublicHeader />
       <main className="mx-auto max-w-5xl px-4 py-8">
+        {/* Filtres avancés */}
+        <Card className="mb-6">
+          <CardContent className="pt-6">
+            <form
+              method="GET"
+              action="/recherche"
+              className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6"
+            >
+              <div className="sm:col-span-2 lg:col-span-2">
+                <Label htmlFor="q">Recherche</Label>
+                <Input
+                  id="q"
+                  type="search"
+                  name="q"
+                  defaultValue={q ?? ""}
+                  placeholder="Produit, marque…"
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="categorie">Catégorie</Label>
+                <select
+                  id="categorie"
+                  name="categorie"
+                  defaultValue={categorie ?? "toutes"}
+                  className={selectClass}
+                >
+                  <option value="toutes">Toutes</option>
+                  {listeCategories.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <Label htmlFor="prix_min">Prix min (FCFA)</Label>
+                <Input
+                  id="prix_min"
+                  type="number"
+                  name="prix_min"
+                  min={0}
+                  defaultValue={prix_min ?? ""}
+                  placeholder="0"
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="prix_max">Prix max (FCFA)</Label>
+                <Input
+                  id="prix_max"
+                  type="number"
+                  name="prix_max"
+                  min={0}
+                  defaultValue={prix_max ?? ""}
+                  placeholder="500 000"
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="tri">Trier par</Label>
+                <select
+                  id="tri"
+                  name="tri"
+                  defaultValue={tri ?? "recent"}
+                  className={selectClass}
+                >
+                  <option value="recent">Plus récents</option>
+                  <option value="prix_asc">Prix croissant</option>
+                  <option value="prix_desc">Prix décroissant</option>
+                </select>
+              </div>
+
+              <div className="flex items-end gap-3 sm:col-span-2 lg:col-span-6">
+                <Button type="submit">Appliquer les filtres</Button>
+                {filtresActifs && (
+                  <a
+                    href="/recherche"
+                    className="pb-2 text-sm text-muted-foreground hover:text-foreground"
+                  >
+                    Réinitialiser
+                  </a>
+                )}
+              </div>
+            </form>
+          </CardContent>
+        </Card>
+
         <p className="mb-4 text-sm text-muted-foreground">
           {list.length} résultat{list.length > 1 ? "s" : ""} trouvé
           {list.length > 1 ? "s" : ""}
           {q ? ` pour « ${q} »` : ""}
+          {categorie && categorie !== "toutes" ? ` dans « ${categorie} »` : ""}
         </p>
+
         {list.length === 0 ? (
           <div className="rounded-md bg-card p-8 text-center text-sm text-muted-foreground">
             Aucun vendeur ne possède ce produit pour le moment.
+            {filtresActifs && " Essayez d'élargir vos filtres."}
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
             {list.map((a) => (
-<AnnonceCard key={a.id} annonce={a} termeRecherche={q ?? null} />
+              <AnnonceCard key={a.id} annonce={a} termeRecherche={q ?? null} />
             ))}
           </div>
         )}
