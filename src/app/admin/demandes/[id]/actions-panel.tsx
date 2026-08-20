@@ -8,29 +8,48 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 type Props = {
   demandeId: string;
   statut: string;
+  onAction?: (type: string, extra?: any) => Promise<{ ok: boolean; message: string }>;
 };
 
-export function ActionsPanel({ demandeId, statut }: Props) {
+export function ActionsPanel({ demandeId, statut, onAction }: Props) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
 
-  async function action(type: string) {
+  async function action(type: string, extra: any = {}) {
     setLoading(true);
     setMessage("");
-    const res = await fetch(`/api/admin/demandes/${demandeId}/action`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: type }),
-    });
-    const data = await res.json();
-    if (res.ok) {
-      setMessage(data.message);
-      router.refresh();
-    } else {
-      setMessage(`Erreur : ${data.error}`);
+
+    try {
+      const res = await fetch(`/api/admin/demandes/${demandeId}/action`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: type, ...extra }),
+      });
+
+      // Vérifier que la réponse est bien du JSON avant de parser
+      const contentType = res.headers.get("content-type") || "";
+      if (!contentType.includes("application/json")) {
+        const text = await res.text();
+        console.error("Réponse non-JSON du serveur:", text);
+        setMessage(`Erreur serveur (${res.status}). Consultez les logs.`);
+        setLoading(false);
+        return;
+      }
+
+      const data = await res.json();
+      if (res.ok) {
+        setMessage(data.message);
+        router.refresh();
+      } else {
+        setMessage(`Erreur : ${data.error || "inconnue"}`);
+      }
+    } catch (err) {
+      console.error("Erreur réseau:", err);
+      setMessage("Erreur de connexion au serveur");
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   }
 
   return (
@@ -73,15 +92,13 @@ export function ActionsPanel({ demandeId, statut }: Props) {
         )}
 
         {statut === "stock_confirme" && (
-          <>
-            <Button
-              onClick={() => action("lien_envoye")}
-              disabled={loading}
-              className="w-full"
-            >
-              {loading ? "Traitement…" : "Lien envoyé au client"}
-            </Button>
-          </>
+          <Button
+            onClick={() => action("lien_envoye")}
+            disabled={loading}
+            className="w-full"
+          >
+            {loading ? "Traitement…" : "Lien envoyé au client"}
+          </Button>
         )}
 
         {statut === "lien_envoye" && (
@@ -102,26 +119,6 @@ export function ActionsPanel({ demandeId, statut }: Props) {
               {loading ? "Traitement…" : "✗ Annuler (délai dépassé)"}
             </Button>
           </>
-        )}
-
-        {statut === "payee" && (
-          <Button
-            onClick={() => action("en_livraison")}
-            disabled={loading}
-            className="w-full"
-          >
-            {loading ? "Traitement…" : "Organiser la livraison"}
-          </Button>
-        )}
-
-        {statut === "en_livraison" && (
-          <Button
-            onClick={() => action("cloturee")}
-            disabled={loading}
-            className="w-full"
-          >
-            {loading ? "Traitement…" : "Clôturer la demande"}
-          </Button>
         )}
 
         {(statut.startsWith("annulee") || statut === "cloturee") && (

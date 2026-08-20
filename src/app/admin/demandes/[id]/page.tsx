@@ -18,6 +18,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ActionsPanel } from "./actions-panel";
+import { LivraisonPanel } from "./livraison-panel";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -59,7 +60,7 @@ export default async function AdminDemandeDetailPage({ params }: Props) {
   const { data: demande } = await admin
     .from("demandes")
     .select(
-      "id, numero_affichage, statut, date_creation, quantite, numero_client, nom_entreprise_client, annonces(id, nom_produit, prix_vente, prix_fournisseur, boutique_id, boutiques(nom_public, adresse, utilisateurs(nom_entreprise_ou_personne, telephone)))",
+      "id, numero_affichage, statut, date_creation, quantite, numero_client, nom_entreprise_client, annonces(id, nom_produit, prix_vente, prix_fournisseur, boutique_id, boutiques(nom_public, adresse, utilisateurs(nom_entreprise_ou_personne, telephone))), paiements(id, montant, statut_cinetpay, transaction_id, payment_url, date_paiement), livraisons(id, sous_traitant, statut, date_livraison)",
     )
     .eq("id", id)
     .single();
@@ -78,6 +79,8 @@ export default async function AdminDemandeDetailPage({ params }: Props) {
   const boutiqueChoisie = extraireBoutique(annonce);
   const vendeurChoisi = extraireUtilisateur(boutiqueChoisie);
   const marge = annonce ? annonce.prix_vente - annonce.prix_fournisseur : 0;
+  const paiements = Array.isArray(demande.paiements) ? demande.paiements : [];
+  const livraison = Array.isArray(demande.livraisons) && demande.livraisons.length > 0 ? demande.livraisons[0] : null;
 
   return (
     <div className="space-y-4">
@@ -119,6 +122,7 @@ export default async function AdminDemandeDetailPage({ params }: Props) {
             <p><span className="font-medium">Adresse :</span> {boutiqueChoisie?.adresse ?? "—"}</p>
           </CardContent>
         </Card>
+
         <ActionsPanel demandeId={demande.id} statut={demande.statut} />
       </div>
 
@@ -149,6 +153,60 @@ export default async function AdminDemandeDetailPage({ params }: Props) {
           </Table>
         </CardContent>
       </Card>
+
+      {paiements.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Paiement</CardTitle>
+            <CardDescription>
+              {paiements[0].statut_cinetpay === "paye"
+                ? "Paiement reçu"
+                : "En attente de paiement"}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-2 text-sm">
+            <p>
+              <span className="font-medium">Montant :</span>{" "}
+              {paiements[0].montant.toLocaleString("fr-FR")} FCFA
+            </p>
+            {paiements[0].transaction_id && (
+              <p>
+                <span className="font-medium">Transaction :</span>{" "}
+                {paiements[0].transaction_id}
+              </p>
+            )}
+            {paiements[0].statut_cinetpay === "en_attente" && paiements[0].payment_url && (
+              <div className="mt-3 rounded-md bg-accent p-3">
+                <p className="mb-2 text-xs font-medium">
+                  Envoyez ce lien au client par SMS/WhatsApp :
+                </p>
+                <a
+                  href={paiements[0].payment_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="break-all text-xs text-primary hover:underline"
+                >
+                  {paiements[0].payment_url}
+                </a>
+              </div>
+            )}
+            {paiements[0].date_paiement && (
+              <p>
+                <span className="font-medium">Payé le :</span>{" "}
+                {new Date(paiements[0].date_paiement).toLocaleString("fr-FR")}
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+{(demande.statut === "payee" || demande.statut === "en_livraison" || (demande.statut === "cloturee" && livraison)) && (
+  <LivraisonPanel
+    demandeId={demande.id}
+    statut={demande.statut}
+    livraison={livraison}
+  />
+)}
 
       <Card>
         <CardHeader>
