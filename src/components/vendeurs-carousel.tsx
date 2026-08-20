@@ -29,11 +29,11 @@ export function VendeursCarousel({ items }: { items: ItemDecouverte[] }) {
         className="flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-2"
       >
         {items.map((item) => (
-          <Link
-            key={item.id}
-            href={`/negocier/${item.id}`}
-            className="w-52 shrink-0 snap-start rounded-lg bg-card p-3 shadow-sm transition-shadow hover:shadow-md"
-          >
+<Link
+  key={item.id}
+  href={`/produit/${item.id}`}
+  className="w-52 shrink-0 snap-start rounded-lg bg-card p-3 shadow-sm transition-shadow hover:shadow-md"
+>
             <div className="aspect-square w-full overflow-hidden rounded-md bg-muted">
               {item.photo_url ? (
                 <img
