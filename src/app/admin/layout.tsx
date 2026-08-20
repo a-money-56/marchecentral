@@ -32,9 +32,12 @@ export default async function AdminLayout({
             <span className="text-muted-foreground" title="Module à venir">
               Vendeurs
             </span>
-            <span className="text-muted-foreground" title="Module à venir">
-              Contacts
-            </span>
+<Link
+  href="/admin/contacts"
+  className="font-medium text-foreground hover:text-primary"
+>
+  Contacts
+</Link>
           </nav>
           <Link
             href="/"
