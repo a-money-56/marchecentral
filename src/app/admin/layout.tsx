@@ -29,9 +29,12 @@ export default async function AdminLayout({
             >
               Demandes
             </Link>
-            <span className="text-muted-foreground" title="Module à venir">
-              Vendeurs
-            </span>
+<Link
+  href="/admin/vendeurs"
+  className="font-medium text-foreground hover:text-primary"
+>
+  Vendeurs
+</Link>
 <Link
   href="/admin/contacts"
   className="font-medium text-foreground hover:text-primary"
