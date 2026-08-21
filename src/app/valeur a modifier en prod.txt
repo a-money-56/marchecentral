@@ -1,0 +1,6 @@
+--a ajouter
+NEXT_PUBLIC_APP_URL=https://marchecentral.pro
+
+--a modifier
+PAYMENT_BRIDGE_URL=http://127.0.0.1:3002
+REMBG_SERVICE_URL=http://127.0.0.1:8001

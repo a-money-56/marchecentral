@@ -6,7 +6,7 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
 
 export const metadata: Metadata = {
-  title: "Dealer — Le matériel professionnel au meilleur prix",
+  title: "Marché Central — Le matériel professionnel au meilleur prix",
   description:
     "Marketplace B2B/B2C de matériel électrique, BTP, plomberie et télécom au Cameroun.",
 };
