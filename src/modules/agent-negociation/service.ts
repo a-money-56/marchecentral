@@ -79,7 +79,10 @@ export async function creerOuReprendreConversation(
     if (identite.userId) query = query.eq("utilisateur_id", identite.userId);
     else query = query.eq("token", identite.token);
 
-    const { data: existante } = await query.maybeSingle();
+    const { data: candidates } = await query
+      .order("created_at", { ascending: false })
+      .limit(1);
+    const existante = candidates?.[0];
     if (existante) {
       return {
         conversation: existante as ConversationRow,
