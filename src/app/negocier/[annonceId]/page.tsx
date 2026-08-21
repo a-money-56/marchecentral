@@ -20,6 +20,7 @@ export default async function NegocierPage({ params, searchParams }: Props) {
 
   if (!annonce) redirect("/");
 
+  
   return (
     <ChatNegociation
       key={annonce.id}

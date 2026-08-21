@@ -192,6 +192,7 @@ export function ChatNegociation({
             placeholder="Écrivez votre message…"
             disabled={sending || !!demande}
           />
+          
           <Button type="submit" disabled={sending || !!demande || !texte.trim()}>
             Envoyer
           </Button>
