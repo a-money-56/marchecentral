@@ -17,7 +17,7 @@ export default async function AdminLayout({
             href="/admin"
             className="text-lg font-extrabold tracking-tight text-primary"
           >
-            DEALER{" "}
+            MARCHÉ CENTRAL{" "}
             <span className="text-sm font-medium text-muted-foreground">
               Back-office
             </span>

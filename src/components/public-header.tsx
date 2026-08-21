@@ -9,9 +9,9 @@ export function PublicHeader() {
       <div className="mx-auto flex max-w-5xl items-center gap-4 px-4 py-3">
         <Link
           href="/"
-          className="text-lg font-extrabold tracking-tight text-primary"
+          className="text-base font-extrabold tracking-tight text-primary sm:text-lg"
         >
-          DEALER
+          MARCHÉ CENTRAL
         </Link>
         <div className="flex flex-1 justify-center">
           <SearchBar />
