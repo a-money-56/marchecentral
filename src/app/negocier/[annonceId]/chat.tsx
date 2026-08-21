@@ -35,7 +35,11 @@ export function ChatNegociation({
   const [demande, setDemande] = useState<{ id: string; numero: string } | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
+    const isInitializing = useRef(false);
+
   async function initialiser() {
+    if (isInitializing.current) return; // Empêche les appels concurrents
+    isInitializing.current = true;
     setLoading(true);
     setError(null);
     try {
@@ -55,6 +59,7 @@ export function ChatNegociation({
       setError("Connexion impossible. Vérifiez votre réseau puis réessayez.");
     } finally {
       setLoading(false);
+      isInitializing.current = false;
     }
   }
 
@@ -192,7 +197,7 @@ export function ChatNegociation({
             placeholder="Écrivez votre message…"
             disabled={sending || !!demande}
           />
-          
+
           <Button type="submit" disabled={sending || !!demande || !texte.trim()}>
             Envoyer
           </Button>

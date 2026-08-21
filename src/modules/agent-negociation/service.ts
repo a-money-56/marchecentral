@@ -89,7 +89,7 @@ export async function creerOuReprendreConversation(
   }
 
   // Créer une nouvelle conversation
-  // (cas normal, OU premier accès invité sans cookie : on génère un token)
+  // Token d'invité stable : repris du cookie s'il existe, sinon généré une seule fois
   const token = identite.token ?? crypto.randomUUID();
   const { data: conversation, error } = await admin
     .from("conversations")
