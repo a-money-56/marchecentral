@@ -22,6 +22,7 @@ export default async function NegocierPage({ params, searchParams }: Props) {
 
   return (
     <ChatNegociation
+      key={annonce.id}
       annonceId={annonce.id}
       nomProduit={annonce.nom_produit}
       prixVente={annonce.prix_vente}

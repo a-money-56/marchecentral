@@ -31,15 +31,14 @@ export function ChatNegociation({
   const [texte, setTexte] = useState("");
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [demande, setDemande] = useState<{ id: string; numero: string } | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
-  const initStarted = useRef(false);
-
-  useEffect(() => {
-    if (initStarted.current) return;
-    initStarted.current = true;
-    (async () => {
+  async function initialiser() {
+    setLoading(true);
+    setError(null);
+    try {
       const res = await fetch("/api/negociation/init", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -49,10 +48,22 @@ export function ChatNegociation({
       if (res.ok) {
         setConversationId(data.conversationId);
         setMessages(data.messages);
+      } else {
+        setError(data?.error ?? "Erreur de connexion à l'assistant.");
       }
+    } catch {
+      setError("Connexion impossible. Vérifiez votre réseau puis réessayez.");
+    } finally {
       setLoading(false);
-    })();
-  }, [annonceId, termeRecherche]);
+    }
+  }
+
+  // Le composant est monté avec key={annonceId} dans page.tsx :
+  // changer d'annonce = nouveau montage = nouvelle initialisation.
+  useEffect(() => {
+    initialiser();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -82,6 +93,11 @@ export function ChatNegociation({
       if (data.statut === "terminee" && data.numeroAffichage) {
         setDemande({ id: data.demandeId, numero: data.numeroAffichage });
       }
+    } else {
+      setMessages((m) => [
+        ...m,
+        { id: `err-${Date.now()}`, role: "agent", contenu: `⚠️ ${data?.error ?? "Erreur d'envoi."}`, created_at: new Date().toISOString() },
+      ]);
     }
     setSending(false);
   }
@@ -107,6 +123,18 @@ export function ChatNegociation({
           <p className="text-center text-sm text-muted-foreground">
             Connexion à l'assistant…
           </p>
+        ) : error ? (
+          <div className="rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-700">
+            <p className="font-semibold">Problème de connexion au chat</p>
+            <p className="mt-1">{error}</p>
+            <button
+              type="button"
+              onClick={initialiser}
+              className="mt-2 font-medium underline"
+            >
+              Réessayer
+            </button>
+          </div>
         ) : (
           messages.map((m) => (
             <div
@@ -122,7 +150,7 @@ export function ChatNegociation({
               >
                 {m.role === "agent" && (
                   <p className="mb-1 text-xs font-semibold text-primary">
-                    Assistant Dealer
+                    Assistant Marché Central
                   </p>
                 )}
                 {m.contenu}
@@ -141,9 +169,9 @@ export function ChatNegociation({
           <div className="rounded-lg border border-primary/30 bg-accent p-4 text-sm text-accent-foreground">
             <p className="font-semibold">Demande {demande.numero} créée ✅</p>
             <p className="mt-1 text-xs">
-              Un agent Dealer vous contactera très vite au numéro indiqué pour
-              confirmer le stock et vous envoyer le lien de paiement au cas où
-              vous souhaiterez régler par mobile.
+              Un agent Marché Central vous contactera très vite au numéro indiqué
+              pour confirmer le stock et vous envoyer le lien de paiement au cas
+              où vous souhaiterez régler par mobile.
             </p>
             <a
               href={`/demande/${demande.id}`}
