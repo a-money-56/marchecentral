@@ -7,8 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { tauxMarge, prixVenteCalcule } from "@/lib/marge";
 
-const CATEGORIES = ["Électricité", "BTP", "Plomberie", "Réseaux & Télécom"];
-
+import { CATEGORIES } from "@/lib/categories";
 type Props = { userId: string; boutiqueId: string };
 
 export function AnnonceForm({ userId, boutiqueId }: Props) {

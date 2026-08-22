@@ -73,7 +73,7 @@ export function SearchBar() {
     suggestions.produits.length > 0 || suggestions.categories.length > 0;
 
   return (
-    <div ref={containerRef} className="relative w-full max-w-md">
+<div ref={containerRef} className="relative w-full max-w-2xl">
       <form onSubmit={rechercher} className="flex gap-2">
         <input
           type="search"
@@ -81,13 +81,26 @@ export function SearchBar() {
           onChange={(e) => setValue(e.target.value)}
           onFocus={() => aDesSuggestions && setOpen(true)}
           placeholder="Rechercher un produit, une marque…"
-          className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          className="h-10 w-full rounded-xl border border-input/50 bg-background/50 px-4 text-sm shadow-sm backdrop-blur-sm transition-all focus-visible:border-primary focus-visible:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
         />
         <button
           type="submit"
-          className="h-9 shrink-0 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+          className="h-10 shrink-0 rounded-xl bg-gradient-to-r from-primary to-primary/90 px-5 text-sm font-semibold text-primary-foreground shadow-lg transition-all hover:shadow-xl hover:scale-105"
         >
-          Rechercher
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="h-4 w-4 md:hidden"
+          >
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+          <span className="hidden md:inline">Rechercher</span>
         </button>
       </form>
 

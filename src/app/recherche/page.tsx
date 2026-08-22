@@ -1,5 +1,6 @@
 import { AnnonceCard } from "@/components/annonce-card";
 import { PublicHeader } from "@/components/public-header";
+import { PublicFooter } from "@/components/public-footer";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -77,9 +78,9 @@ export default async function RecherchePage({ searchParams }: Props) {
   );
 
   return (
-    <div className="min-h-screen bg-muted">
+    <div className="flex min-h-screen flex-col bg-muted">
       <PublicHeader />
-      <main className="mx-auto max-w-5xl px-4 py-8">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8">
         {/* Filtres avancés */}
         <Card className="mb-6">
           <CardContent className="pt-6">
@@ -182,13 +183,14 @@ export default async function RecherchePage({ searchParams }: Props) {
             {filtresActifs && " Essayez d'élargir vos filtres."}
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
             {list.map((a) => (
               <AnnonceCard key={a.id} annonce={a} termeRecherche={q ?? null} />
             ))}
           </div>
         )}
       </main>
+      <PublicFooter />
     </div>
   );
 }
