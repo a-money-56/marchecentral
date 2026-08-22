@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/table";
 import { ActionsPanel } from "./actions-panel";
 import { LivraisonPanel } from "./livraison-panel";
+import { AjustementPrixPanel } from "./ajustement-prix-panel";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -59,9 +60,9 @@ export default async function AdminDemandeDetailPage({ params }: Props) {
 
   const { data: demande } = await admin
     .from("demandes")
-    .select(
-      "id, numero_affichage, statut, date_creation, quantite, numero_client, nom_entreprise_client, annonces(id, nom_produit, prix_vente, prix_fournisseur, boutique_id, boutiques(nom_public, adresse, utilisateurs(nom_entreprise_ou_personne, telephone))), paiements(id, montant, statut_cinetpay, transaction_id, payment_url, date_paiement), livraisons(id, sous_traitant, statut, date_livraison)",
-    )
+.select(
+  "id, numero_affichage, statut, date_creation, quantite, numero_client, nom_entreprise_client, prix_vente_negocie, annonces(id, nom_produit, prix_vente, prix_fournisseur, boutique_id, boutiques(nom_public, adresse, utilisateurs(nom_entreprise_ou_personne, telephone))), paiements(id, montant, statut_cinetpay, transaction_id, payment_url, date_paiement), livraisons(id, sous_traitant, statut, date_livraison)",
+)
     .eq("id", id)
     .single();
 
@@ -78,7 +79,8 @@ export default async function AdminDemandeDetailPage({ params }: Props) {
   const annonce = Array.isArray(demande.annonces) ? demande.annonces[0] : demande.annonces;
   const boutiqueChoisie = extraireBoutique(annonce);
   const vendeurChoisi = extraireUtilisateur(boutiqueChoisie);
-  const marge = annonce ? annonce.prix_vente - annonce.prix_fournisseur : 0;
+const prixVenteFinal = demande.prix_vente_negocie ?? annonce?.prix_vente ?? 0;
+const marge = annonce ? prixVenteFinal - annonce.prix_fournisseur : 0;
   const paiements = Array.isArray(demande.paiements) ? demande.paiements : [];
   const livraison = Array.isArray(demande.livraisons) && demande.livraisons.length > 0 ? demande.livraisons[0] : null;
 
@@ -126,33 +128,64 @@ export default async function AdminDemandeDetailPage({ params }: Props) {
         <ActionsPanel demandeId={demande.id} statut={demande.statut} />
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Produit & marge</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Produit</TableHead>
-                <TableHead>Prix fournisseur</TableHead>
-                <TableHead>Prix de vente</TableHead>
-                <TableHead>Marge De-Lect</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              <TableRow>
-                <TableCell className="font-medium">{annonce?.nom_produit ?? "—"}</TableCell>
-                <TableCell>{annonce?.prix_fournisseur?.toLocaleString("fr-FR")} FCFA</TableCell>
-                <TableCell>{annonce?.prix_vente?.toLocaleString("fr-FR")} FCFA</TableCell>
-                <TableCell className="font-semibold text-primary">
-                  {marge.toLocaleString("fr-FR")} FCFA
-                </TableCell>
-              </TableRow>
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+<div className="grid gap-4 md:grid-cols-2">
+  <Card>
+    <CardHeader>
+      <CardTitle className="text-base">Produit</CardTitle>
+    </CardHeader>
+    <CardContent>
+      <Table>
+        <TableBody>
+          <TableRow>
+            <TableCell className="font-medium">Produit</TableCell>
+            <TableCell>{annonce?.nom_produit ?? "—"}</TableCell>
+          </TableRow>
+          <TableRow>
+            <TableCell className="font-medium">Quantité</TableCell>
+            <TableCell>{demande.quantite}</TableCell>
+          </TableRow>
+          <TableRow>
+            <TableCell className="font-medium">Prix fournisseur</TableCell>
+            <TableCell>
+              {annonce?.prix_fournisseur?.toLocaleString("fr-FR")} FCFA
+            </TableCell>
+          </TableRow>
+          <TableRow>
+            <TableCell className="font-medium">Prix de vente standard</TableCell>
+            <TableCell>
+              {annonce?.prix_vente?.toLocaleString("fr-FR")} FCFA
+            </TableCell>
+          </TableRow>
+          <TableRow>
+            <TableCell className="font-medium">Prix de vente final</TableCell>
+            <TableCell className="font-bold text-primary">
+              {prixVenteFinal.toLocaleString("fr-FR")} FCFA
+              {demande.prix_vente_negocie && (
+                <Badge variant="outline" className="ml-2">
+                  Négocié
+                </Badge>
+              )}
+            </TableCell>
+          </TableRow>
+          <TableRow>
+            <TableCell className="font-medium">Marge De-Lect</TableCell>
+            <TableCell className="font-semibold text-primary">
+              {marge.toLocaleString("fr-FR")} FCFA
+            </TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>
+    </CardContent>
+  </Card>
+
+  <AjustementPrixPanel
+    demandeId={demande.id}
+    prixFournisseur={annonce?.prix_fournisseur ?? 0}
+    prixVenteStandard={annonce?.prix_vente ?? 0}
+    prixVenteNegocie={demande.prix_vente_negocie}
+    statut={demande.statut}
+  />
+</div>
 
       {paiements.length > 0 && (
         <Card>

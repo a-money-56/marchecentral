@@ -50,7 +50,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
           return NextResponse.json({ error: "Annonce introuvable" }, { status: 404 });
         }
 
-        const montant = annonce.prix_vente * demande.quantite;
+        // UC10 : le lien de paiement utilise le prix négocié s'il existe
+        const prixUnitaire = demande.prix_vente_negocie ?? annonce.prix_vente;
+        const montant = prixUnitaire * demande.quantite;
 
         const { data: paiement, error: paiementError } = await admin
           .from("paiements")
@@ -276,6 +278,37 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         nouveauStatut = "annulee_sans_paiement";
         message = "Demande annulée (délai dépassé)";
         break;
+
+      // UC10 : ajustement manuel du prix de vente pour cette demande
+      case "ajuster_prix": {
+        if (!["creee", "a_traiter"].includes(demande.statut)) {
+          return NextResponse.json(
+            { error: "Statut invalide pour cette action" },
+            { status: 400 },
+          );
+        }
+
+        const prixBrut = body?.prix_vente_negocie;
+
+        if (prixBrut === null || prixBrut === undefined) {
+          await admin
+            .from("demandes")
+            .update({ prix_vente_negocie: null })
+            .eq("id", id);
+          message = "Prix réinitialisé au prix standard";
+        } else {
+          const prix = Number(prixBrut);
+          if (Number.isNaN(prix) || prix <= 0) {
+            return NextResponse.json({ error: "Prix invalide" }, { status: 400 });
+          }
+          await admin
+            .from("demandes")
+            .update({ prix_vente_negocie: prix })
+            .eq("id", id);
+          message = "Prix négocié enregistré";
+        }
+        break;
+      }
 
       default:
         return NextResponse.json({ error: "Action inconnue" }, { status: 400 });
