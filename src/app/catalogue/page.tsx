@@ -60,6 +60,13 @@ export default async function CataloguePage() {
         vendeurVerifie={profil?.verifie ?? false}
         annonces={annonces ?? []}
         demandesRecentes={demandesRecentes ?? []}
+        pageActive="catalogue"
+        profil={{
+          nom: null,
+          email: null,
+          localisation: null,
+          telephone: null,
+        }}
       />
       <PublicFooter />
     </div>
