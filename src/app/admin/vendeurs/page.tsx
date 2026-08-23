@@ -203,6 +203,7 @@ export default async function AdminVendeursPage({ searchParams }: Props) {
                         )}
                       </div>
                     </TableCell>
+                    
                   </TableRow>
                 ))}
               </TableBody>
