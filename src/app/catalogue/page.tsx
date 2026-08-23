@@ -33,7 +33,7 @@ export default async function CataloguePage() {
   const { data: annonces } = await admin
     .from("annonces")
     .select(
-      "id, nom_produit, marque, categorie, photo_url, prix_fournisseur, prix_vente, stock_quantite, disponible",
+      "id, nom_produit, marque, categorie, photo_url, prix_fournisseur, prix_vente, stock_quantite, disponible, visible",
     )
     .eq("boutique_id", boutique.id)
     .order("created_at", { ascending: false });

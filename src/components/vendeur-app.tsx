@@ -19,6 +19,7 @@ type Annonce = {
   prix_vente: number;
   stock_quantite: number;
   disponible: boolean;
+  visible: boolean;
 };
 
 type DemandeSurProduit = {
@@ -520,10 +521,10 @@ export function VendeurApp({
                       <span className="text-sm font-medium">Disponible</span>
                       <input
                         type="checkbox"
-                        checked={selected.disponible && selected.stock_quantite > 0}
-                        onChange={() =>
-                          toggleDisponible(selected.id, selected.disponible)
-                        }
+                    checked={selected.visible}
+                    onChange={() =>
+                      toggleDisponible(selected.id, selected.visible)
+                    }
                         disabled={isPending}
                         className="h-5 w-5 accent-primary"
                       />

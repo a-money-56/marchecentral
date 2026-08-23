@@ -42,7 +42,7 @@ export async function POST(
 
   const { error } = await admin
     .from("annonces")
-    .update({ disponible })
+    .update({ visible: disponible })
     .eq("id", id);
 
   if (error) {
