@@ -12,7 +12,7 @@ export async function GET(req: Request) {
   const terme = (searchParams.get("q") ?? "").trim();
 
   if (terme.length < 2) {
-    return NextResponse.json({ produits: [], categories: [] });
+    return NextResponse.json({ produits: [], categories: [], boutiques: [] });
   }
 
   const supabase = await createSupabaseServer();
@@ -37,6 +37,14 @@ export async function GET(req: Request) {
     new Set((rowsCategories ?? []).map((r) => r.categorie).filter(Boolean)),
   ).slice(0, 3);
 
+  // Suggestions boutiques (vérifiées uniquement — règle §7)
+  const { data: boutiques } = await supabase
+    .from("boutiques")
+    .select("id, nom_public, adresse, utilisateurs(verifie)")
+    .eq("utilisateurs.verifie", true)
+    .ilike("nom_public", term)
+    .limit(3);
+
   const produits = (annonces ?? []).map((a) => {
     const boutique = Array.isArray(a.boutiques) ? a.boutiques[0] : a.boutiques;
     return {
@@ -47,5 +55,22 @@ export async function GET(req: Request) {
     };
   });
 
-  return NextResponse.json({ produits, categories });
+  const boutiquesSuggerees = (boutiques ?? [])
+    .filter((b) => {
+      const util = Array.isArray(b.utilisateurs)
+        ? b.utilisateurs[0]
+        : b.utilisateurs;
+      return util?.verifie === true;
+    })
+    .map((b) => ({
+      id: b.id,
+      nom_public: b.nom_public,
+      adresse: b.adresse,
+    }));
+
+  return NextResponse.json({
+    produits,
+    categories,
+    boutiques: boutiquesSuggerees,
+  });
 }

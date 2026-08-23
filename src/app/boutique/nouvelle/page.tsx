@@ -26,7 +26,7 @@ export default async function NouvelleBoutiquePage() {
     .single();
 
   if (profil?.boutique_activee) {
-    redirect("/profil");
+    redirect("/boutique");
   }
 
   return (

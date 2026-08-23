@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ProfilForm } from "@/app/profil/profil-form";
 import { LogoutButton } from "@/components/logout-button";
+import { BoutiqueEditForm } from "@/components/boutique-edit-form";
 
 type Annonce = {
   id: string;
@@ -42,7 +43,7 @@ type Props = {
   vendeurVerifie: boolean;
   annonces: Annonce[];
   demandesRecentes: DemandeSurProduit[];
-  pageActive: "catalogue" | "profil";
+  pageActive: "catalogue" | "profil" | "boutique";
   profil: ProfilInfo;
 };
 
@@ -200,6 +201,34 @@ export function VendeurApp({
                   <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
                 </svg>
                 Mon catalogue
+              </Link>
+            </li>
+
+                        <li>
+              <Link
+                href="/boutique"
+                className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                  pageActive === "boutique"
+                    ? "bg-primary/10 text-primary"
+                    : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                }`}
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="h-4 w-4"
+                >
+                  <path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7" />
+                  <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
+                  <path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4" />
+                  <path d="M2 7h20" />
+                </svg>
+                Ma boutique
               </Link>
             </li>
             <li>
@@ -632,6 +661,63 @@ export function VendeurApp({
               <div className="border-t border-border pt-6">
                 <LogoutButton />
               </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {pageActive === "boutique" && (
+          <Card className="border-border shadow-md">
+            <CardHeader className="border-b border-border">
+              <CardTitle className="text-lg">Ma boutique</CardTitle>
+              <p className="text-sm text-muted-foreground">
+                Ces informations sont visibles publiquement sur Marché Central.
+              </p>
+            </CardHeader>
+            <CardContent className="space-y-6 p-6">
+              <div className="rounded-xl bg-muted p-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Statut de vérification
+                </p>
+                <div className="mt-2 flex items-center gap-2">
+                  {vendeurVerifie ? (
+                    <>
+                      <div className="flex h-5 w-5 items-center justify-center rounded-full bg-green-500/20">
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="3"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          className="h-3 w-3 text-green-600"
+                        >
+                          <polyline points="20 6 9 17 4 12" />
+                        </svg>
+                      </div>
+                      <span className="text-sm font-medium text-green-600">
+                        Boutique vérifiée — annonces visibles publiquement
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <Badge variant="warning">En attente de vérification</Badge>
+                      <span className="text-xs text-muted-foreground">
+                        Vos annonces seront visibles après l'appel de
+                        vérification De-Lect.
+                      </span>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              <BoutiqueEditForm
+                boutiqueId={boutique.id}
+                initial={{
+                  nom_public: boutique.nom_public,
+                  adresse: boutique.adresse,
+                }}
+              />
             </CardContent>
           </Card>
         )}
