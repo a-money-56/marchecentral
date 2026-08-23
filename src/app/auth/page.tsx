@@ -2,7 +2,6 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { createSupabaseClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -33,11 +32,17 @@ export default function AuthPage() {
     e.preventDefault();
     setLoading(true);
     setError("");
-    const { error } = await createSupabaseClient().auth.signInWithOtp({
-      phone: normalizePhone(phone),
+
+    const res = await fetch("/api/auth/otp/send", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ phone }),
     });
-    if (error) {
-      setError(error.message);
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      setError(data.error || "Erreur lors de l'envoi du code");
     } else {
       setStep("otp");
       setInfo("Code envoyé par SMS. Saisis-le ci-dessous.");
@@ -49,13 +54,17 @@ export default function AuthPage() {
     e.preventDefault();
     setLoading(true);
     setError("");
-    const { error } = await createSupabaseClient().auth.verifyOtp({
-      phone: normalizePhone(phone),
-      token: otp.trim(),
-      type: "sms",
+
+    const res = await fetch("/api/auth/otp/verify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ phone, code: otp.trim() }),
     });
-    if (error) {
-      setError(error.message);
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      setError(data.error || "Code invalide");
     } else {
       router.push("/profil");
       router.refresh();
@@ -68,7 +77,7 @@ export default function AuthPage() {
       <div className="w-full max-w-md">
         <div className="mb-6 text-center">
           <span className="text-2xl font-extrabold tracking-tight text-primary">
-            DEALER
+            MARCHÉ CENTRAL
           </span>
           <p className="text-sm text-muted-foreground">
             Le matériel professionnel au meilleur prix
