@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { createSupabaseServer } from "@/lib/supabase/server";
+import { createSupabaseAdmin } from "@/lib/supabase/admin";
 
 type Props = {
   searchParams: Promise<{
@@ -24,6 +25,7 @@ const selectClass =
 export default async function RecherchePage({ searchParams }: Props) {
   const { q, categorie, prix_min, prix_max, tri } = await searchParams;
   const supabase = await createSupabaseServer();
+  const admin = createSupabaseAdmin();
 
   // Catégories distinctes (pour le filtre)
   const { data: rowsCategories } = await supabase
@@ -74,14 +76,14 @@ export default async function RecherchePage({ searchParams }: Props) {
   // Recherche dans les boutiques vérifiées (RLS §5.5/§7)
   const { data: boutiques } =
     q && q.trim().length > 0
-      ? await supabase
+      ? await admin
           .from("boutiques")
           .select("id, nom_public, adresse, utilisateurs(verifie)")
           .eq("utilisateurs.verifie", true)
           .ilike("nom_public", `%${q.trim()}%`)
           .limit(5)
       : { data: [] };
-
+      
   const boutiquesList = (boutiques ?? []).filter((b) => {
     const util = Array.isArray(b.utilisateurs)
       ? b.utilisateurs[0]
