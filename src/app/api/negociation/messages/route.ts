@@ -16,7 +16,7 @@ export async function GET(req: Request) {
     data: { user },
   } = await supabase.auth.getUser();
   const cookieStore = await cookies();
-  const token = cookieStore.get("dealer_conv_token")?.value ?? null;
+  const token = cookieStore.get("marchecentral_conv_token")?.value ?? null;
 
   const admin = createSupabaseAdmin();
   const { data: conv } = await admin

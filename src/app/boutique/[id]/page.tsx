@@ -32,7 +32,7 @@ export default async function BoutiquePubliquePage({ params }: Props) {
   const { data: annonces } = await admin
     .from("annonces")
     .select(
-      "id, nom_produit, marque, photo_url, categorie, prix_vente, boutiques(nom_public)",
+      "id, nom_produit, marque, photo_url, categorie, prix_vente, boutiques(nom_public, adresse)",
     )
     .eq("boutique_id", boutique.id)
     .eq("disponible", true)

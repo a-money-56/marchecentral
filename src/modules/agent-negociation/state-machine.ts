@@ -17,7 +17,7 @@ export type ContexteAnnonce = {
 
 export function messageInitial(ctx: ContexteAnnonce): string {
   return (
-    `Bonjour ! Je suis l'assistant Dealer, je négocie pour le compte de notre ` +
+    `Bonjour ! Je suis l'assistant Marché Central, je négocie pour le compte de notre ` +
     `vendeur partenaire. Le prix affiché pour « ${ctx.nomProduit} » est de ` +
     `${ctx.prixVente.toLocaleString("fr-FR")} FCFA. Cela vous convient-il ?`
   );
@@ -79,7 +79,7 @@ export function transition(
           return {
             nextEtat: "abandonnee",
             reponse:
-              "Entendu, nous respectons votre décision. Vous pouvez revenir à tout moment sur Dealer, nos prix évoluent régulièrement. Bonne journée !",
+              "Entendu, nous respectons votre décision. Vous pouvez revenir à tout moment sur Marché Central, nos prix évoluent régulièrement. Bonne journée !",
           };
         }
         return { nextEtat: "attente_accord_prix", reponse: null };
@@ -114,7 +114,7 @@ export function transition(
         return {
           nextEtat: "terminee",
           reponse:
-            "Merci ! Votre demande a bien été enregistrée. Un agent Dealer vous contactera très vite pour confirmer la disponibilité et vous envoyer le lien de paiement au cas où vous souhaiterez régler par mobile.",
+            "Merci ! Votre demande a bien été enregistrée. Un agent Marché Central vous contactera très vite pour confirmer la disponibilité et vous envoyer le lien de paiement au cas où vous souhaiterez régler par mobile.",
           nom,
           action: "creer_demande",
         };

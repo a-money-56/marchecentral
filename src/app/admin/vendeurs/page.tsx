@@ -17,6 +17,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { VerifierButton } from "./verifier-button";
+import { BannirButton } from "./bannir-button";
 
 type Props = { searchParams: Promise<{ filtre?: string }> };
 
@@ -54,7 +55,7 @@ export default async function AdminVendeursPage({ searchParams }: Props) {
   const { data: vendeurs } = await admin
     .from("utilisateurs")
     .select(
-      "id, nom_entreprise_ou_personne, telephone, email, localisation, verifie, boutiques(id, nom_public, adresse, annonces(id, nom_produit, disponible))",
+      "id, nom_entreprise_ou_personne, telephone, email, localisation, verifie, boutiques(id, nom_public, adresse, bannie, annonces(id, nom_produit, disponible))",
     )
     .eq("boutique_activee", true);
 
@@ -86,6 +87,8 @@ export default async function AdminVendeursPage({ searchParams }: Props) {
       verifie: Boolean(v.verifie),
       boutiqueNom: boutique?.nom_public ?? "—",
       boutiqueAdresse: boutique?.adresse ?? null,
+      boutiqueId: (boutique?.id as string) ?? null,
+      bannie: Boolean(boutique?.bannie),
       nbAnnonces: annonces.length,
       nbCloturees: confiance.get(v.id) ?? 0,
     };
@@ -180,14 +183,25 @@ export default async function AdminVendeursPage({ searchParams }: Props) {
                     <TableCell>{v.nbAnnonces}</TableCell>
                     <TableCell>{v.nbCloturees} clôturée(s)</TableCell>
                     <TableCell>
-                      {v.verifie ? (
+                      {v.bannie ? (
+                        <Badge variant="destructive">Bannie</Badge>
+                      ) : v.verifie ? (
                         <Badge variant="success">Vérifié</Badge>
                       ) : (
                         <Badge variant="warning">À vérifier</Badge>
                       )}
                     </TableCell>
                     <TableCell>
-                      <VerifierButton vendeurId={v.id} nom={v.nom} verifie={v.verifie} />
+                      <div className="flex flex-col gap-2">
+                        <VerifierButton vendeurId={v.id} nom={v.nom} verifie={v.verifie} />
+                        {v.boutiqueId && (
+                          <BannirButton
+                            vendeurId={v.id}
+                            nom={v.nom}
+                            bannie={v.bannie}
+                          />
+                        )}
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}

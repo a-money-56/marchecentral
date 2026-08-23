@@ -17,7 +17,7 @@ export async function POST(req: Request) {
   } = await supabase.auth.getUser();
 
   const cookieStore = await cookies();
-  const token = cookieStore.get("dealer_conv_token")?.value ?? null;
+  const token = cookieStore.get("marchecentral_conv_token")?.value ?? null;
 
   const result = await creerOuReprendreConversation(
     { userId: user?.id ?? null, token },
@@ -35,7 +35,7 @@ export async function POST(req: Request) {
     etat: result.conversation.etat,
   });
   if (result.nouveauToken) {
-    res.cookies.set("dealer_conv_token", result.nouveauToken, {
+    res.cookies.set("marchecentral_conv_token", result.nouveauToken, {
       httpOnly: true,
       sameSite: "lax",
       path: "/",

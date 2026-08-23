@@ -41,7 +41,7 @@ export default async function RecherchePage({ searchParams }: Props) {
   let query = supabase
     .from("annonces")
     .select(
-      "id, nom_produit, marque, photo_url, categorie, prix_vente, boutiques(nom_public)",
+      "id, nom_produit, marque, photo_url, categorie, prix_vente, boutiques(nom_public, adresse)",
     )
     .eq("disponible", true);
 
@@ -84,6 +84,7 @@ export default async function RecherchePage({ searchParams }: Props) {
           .limit(5)
       : { data: [] };
       
+    
   const boutiquesList = (boutiques ?? []).filter((b) => {
     const util = Array.isArray(b.utilisateurs)
       ? b.utilisateurs[0]

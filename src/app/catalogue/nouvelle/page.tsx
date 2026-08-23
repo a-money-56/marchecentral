@@ -33,7 +33,7 @@ export default async function NouvelleAnnoncePage() {
             <CardTitle>Ajouter une annonce</CardTitle>
             <CardDescription>
               Le prix fournisseur reste privé. Le prix public est calculé
-              automatiquement selon le barème de marge Dealer.
+              automatiquement selon le barème de marge Marché Central.
             </CardDescription>
           </CardHeader>
           <CardContent>

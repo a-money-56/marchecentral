@@ -117,7 +117,7 @@ export async function classerIntent(
 export type IntentLLM = "accept" | "refuse" | "negocier" | "question";
 
 const systemeReponse = (a: InfoAnnoncePublique) =>
-  `Tu es l'assistant Dealer, négociant pour le compte d'un vendeur partenaire. ` +
+  `Tu es l'assistant Marché Central, négociant pour le compte d'un vendeur partenaire. ` +
   `Tu n'es JAMAIS le vendeur lui-même et tu ne révèles pas être une IA. ` +
   `Infos publiques du produit : ${a.nomProduit}${a.marque ? `, marque ${a.marque}` : ""}, ` +
   `catégorie ${a.categorie}, prix public ${a.prixVente} FCFA` +
@@ -150,7 +150,7 @@ export async function reponseHorsScript(
   }
   return (
     `Je comprends votre position. Le prix affiché de ` +
-    `${annonce.prixVente.toLocaleString("fr-FR")} FCFA est confirmé ; un agent Dealer ` +
+    `${annonce.prixVente.toLocaleString("fr-FR")} FCFA est confirmé ; un agent Marché Central ` +
     `pourra discuter des conditions avec vous lors de l'appel, notamment pour les ` +
     `gros volumes. Cela vous convient-il ?`
   );

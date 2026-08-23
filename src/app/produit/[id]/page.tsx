@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { createSupabaseServer } from "@/lib/supabase/server";
+import { GaleriePhotos } from "@/components/galerie-photos";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -16,7 +17,7 @@ export default async function ProduitPage({ params }: Props) {
   const { data: annonce } = await supabase
     .from("annonces")
     .select(
-      "id, nom_produit, marque, description, photo_url, categorie, prix_vente, boutique_id, boutiques(nom_public, adresse)",
+      "id, nom_produit, marque, description, photo_url, photos, categorie, prix_vente, boutique_id, boutiques(nom_public, adresse)",
     )
     .eq("id", id)
     .eq("disponible", true)
@@ -28,11 +29,18 @@ export default async function ProduitPage({ params }: Props) {
     ? annonce.boutiques[0]
     : annonce.boutiques;
 
+    const photos: string[] =
+    Array.isArray(annonce.photos) && annonce.photos.length > 0
+      ? (annonce.photos as string[])
+      : annonce.photo_url
+        ? [annonce.photo_url]
+        : [];
+
   // Produits similaires : même catégorie, autres boutiques
   const { data: similaires } = await supabase
     .from("annonces")
     .select(
-      "id, nom_produit, marque, photo_url, categorie, prix_vente, boutiques(nom_public)",
+      "id, nom_produit, marque, photo_url, categorie, prix_vente, boutiques(nom_public, adresse)",
     )
     .eq("disponible", true)
     .eq("categorie", annonce.categorie)
@@ -61,19 +69,8 @@ export default async function ProduitPage({ params }: Props) {
 
         <div className="grid gap-6 md:grid-cols-2">
           {/* Photo principale */}
-          <div className="overflow-hidden rounded-lg bg-card shadow-sm">
-            {annonce.photo_url ? (
-              <img
-                src={annonce.photo_url}
-                alt={annonce.nom_produit}
-                className="aspect-square w-full object-cover"
-              />
-            ) : (
-              <div className="flex aspect-square w-full items-center justify-center bg-muted p-6 text-center text-muted-foreground">
-                <p className="text-lg">{annonce.nom_produit}</p>
-              </div>
-            )}
-          </div>
+          {/* Galerie photos (principale + miniatures switchables) */}
+          <GaleriePhotos photos={photos} nomProduit={annonce.nom_produit} />
 
           {/* Informations produit */}
           <div className="space-y-4">

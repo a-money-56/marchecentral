@@ -46,7 +46,7 @@ export default async function DemandePage({ params }: Props) {
     data: { user },
   } = await supabase.auth.getUser();
   const cookieStore = await cookies();
-  const token = cookieStore.get("dealer_conv_token")?.value ?? null;
+  const token = cookieStore.get("marchecentral_conv_token")?.value ?? null;
 
   const admin = createSupabaseAdmin();
   const { data: demande } = await admin
@@ -140,7 +140,7 @@ export default async function DemandePage({ params }: Props) {
           <CardHeader>
             <CardTitle className="text-base">Suivi de ma demande</CardTitle>
             <CardDescription>
-              Un agent Dealer vous contactera au numéro indiqué.
+              Un agent Marché Central vous contactera au numéro indiqué.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">

@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+type BoutiqueInfo = { nom_public: string | null; adresse: string | null };
+
 type Annonce = {
   id: string;
   nom_produit: string;
@@ -7,7 +9,7 @@ type Annonce = {
   photo_url: string | null;
   categorie: string;
   prix_vente: number;
-  boutiques: { nom_public: string | null }[] | null;
+  boutiques: BoutiqueInfo[] | BoutiqueInfo | null;
 };
 
 type Props = {
@@ -20,11 +22,16 @@ export function AnnonceCard({ annonce, termeRecherche }: Props) {
     ? `/negocier/${annonce.id}?q=${encodeURIComponent(termeRecherche)}`
     : `/negocier/${annonce.id}`;
 
-  const nomBoutique = annonce.boutiques?.[0]?.nom_public ?? "Boutique partenaire";
+  const boutique = Array.isArray(annonce.boutiques)
+    ? annonce.boutiques[0]
+    : annonce.boutiques;
+
+  const nomBoutique = boutique?.nom_public ?? "Boutique partenaire";
+  const adresseBoutique = boutique?.adresse ?? null;
 
   return (
     <div className="group flex flex-col overflow-hidden rounded-xl bg-card shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lg">
-      {/* Photo (plus grande, format carré) */}
+      {/* Photo (format carré) */}
       <Link
         href={`/produit/${annonce.id}`}
         className="relative block aspect-square w-full overflow-hidden bg-muted"
@@ -57,9 +64,14 @@ export function AnnonceCard({ annonce, termeRecherche }: Props) {
         {annonce.marque && (
           <p className="text-xs text-muted-foreground md:text-sm">{annonce.marque}</p>
         )}
-        <p className="truncate text-xs text-muted-foreground md:text-sm">
+        <p className="truncate text-xs font-medium text-foreground md:text-sm">
           {nomBoutique}
         </p>
+        {adresseBoutique && (
+          <p className="truncate text-[11px] text-muted-foreground md:text-xs">
+            📍 {adresseBoutique}
+          </p>
+        )}
         <p className="mt-2 text-base font-bold text-primary md:text-xl">
           {annonce.prix_vente.toLocaleString("fr-FR")} FCFA
         </p>

@@ -35,6 +35,8 @@ export function AnnonceForm({ userId, boutiqueId }: Props) {
   const marge = tauxMarge(prixFournisseur);
   const prixVente = prixVenteCalcule(prixFournisseur);
 
+  const [photosSup, setPhotosSup] = useState<File[]>([]);
+
   // Fonction de nettoyage automatique
   async function nettoyerPhoto(file: File) {
     setNettoyageEnCours(true);
@@ -135,6 +137,23 @@ export function AnnonceForm({ userId, boutiqueId }: Props) {
     }
 
     const { data: publicUrl } = supabase.storage.from(bucket).getPublicUrl(path);
+        // Upload des photos supplémentaires
+    const urlsSup: string[] = [];
+    for (const file of photosSup) {
+      const extSup = file.name.split(".").pop() ?? "jpg";
+      const pathSup = `${userId}/${Date.now()}-${Math.random().toString(36).slice(2)}-sup.${extSup}`;
+      const { error: upErr } = await supabase.storage
+        .from(bucket)
+        .upload(pathSup, file, { upsert: false });
+      if (upErr) {
+        setError(`Upload photo supplémentaire : ${upErr.message}`);
+        setLoading(false);
+        return;
+      }
+      urlsSup.push(
+        supabase.storage.from(bucket).getPublicUrl(pathSup).data.publicUrl,
+      );
+    }
 
     // Insertion SANS taux_marge ni prix_vente : le trigger SQL les calcule
     const { error: insertError } = await supabase.from("annonces").insert({
@@ -142,6 +161,8 @@ export function AnnonceForm({ userId, boutiqueId }: Props) {
       nom_produit: nom.trim(),
       description: description.trim() || null,
       photo_url: publicUrl.publicUrl,
+      photos: [publicUrl.publicUrl, ...urlsSup],
+
       categorie,
       marque: marque.trim() || null,
       prix_fournisseur: prixFournisseur,
@@ -312,6 +333,58 @@ export function AnnonceForm({ userId, boutiqueId }: Props) {
             />
           </label>
         )}
+      </div>
+
+            {/* Photos supplémentaires (3 max) */}
+      <div className="space-y-2">
+        <label className="text-sm font-medium">
+          Photos supplémentaires ({photosSup.length}/3) — facultatif
+        </label>
+        <div className="grid grid-cols-3 gap-2">
+          {photosSup.map((f, i) => (
+            <div
+              key={`${f.name}-${i}`}
+              className="relative aspect-square overflow-hidden rounded-md border border-border"
+            >
+              <img
+                src={URL.createObjectURL(f)}
+                alt={`Photo supplémentaire ${i + 1}`}
+                className="h-full w-full object-cover"
+              />
+              <button
+                type="button"
+                onClick={() =>
+                  setPhotosSup((prev) => prev.filter((_, j) => j !== i))
+                }
+                className="absolute left-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-red-500 text-xs text-white shadow"
+              >
+                ✕
+              </button>
+            </div>
+          ))}
+          {photosSup.length < 3 && (
+            <label className="flex aspect-square cursor-pointer flex-col items-center justify-center rounded-md border-2 border-dashed border-input bg-muted/50 text-center transition-colors hover:bg-muted">
+              <span className="text-2xl text-muted-foreground">+</span>
+              <span className="px-1 text-[10px] text-muted-foreground">
+                Ajouter
+              </span>
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                className="hidden"
+                onChange={(e) => {
+                  const files = Array.from(e.target.files ?? []);
+                  setPhotosSup((prev) => [...prev, ...files].slice(0, 3));
+                  e.target.value = "";
+                }}
+              />
+            </label>
+          )}
+        </div>
+        <p className="text-xs text-muted-foreground">
+          La 1ʳᵉ photo est la principale ; les autres apparaissent en
+          miniatures sur la page détail.
+        </p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">

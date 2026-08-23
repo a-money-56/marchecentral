@@ -17,7 +17,7 @@ export async function POST(req: Request) {
   } = await supabase.auth.getUser();
 
   const cookieStore = await cookies();
-  const token = cookieStore.get("dealer_conv_token")?.value ?? null;
+  const token = cookieStore.get("marchecentral_conv_token")?.value ?? null;
 
   const result = await traiterMessageClient(
     conversationId,

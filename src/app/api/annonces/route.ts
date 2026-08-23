@@ -16,7 +16,7 @@ export async function GET(req: Request) {
   const { data, error, count } = await supabase
     .from("annonces")
     .select(
-      "id, nom_produit, marque, photo_url, categorie, prix_vente, boutiques(nom_public)",
+      "id, nom_produit, marque, photo_url, categorie, prix_vente, boutiques(nom_public, adresse)",
       { count: "exact" },
     )
     .eq("disponible", true)

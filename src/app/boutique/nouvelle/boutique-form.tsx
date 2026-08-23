@@ -85,7 +85,7 @@ export function BoutiqueForm({ userId }: Props) {
       </div>
 
       <div className="rounded-md bg-accent p-3 text-sm text-accent-foreground">
-        <p className="font-medium">Vérification par l'équipe Dealer</p>
+        <p className="font-medium">Vérification par l'équipe Marché Central</p>
         <p className="mt-1 text-xs">
           Après soumission, un employé De-Lect vous appellera dans les 24h pour
           vérifier votre activité et activer la visibilité publique de votre

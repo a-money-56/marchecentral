@@ -10,8 +10,7 @@ type Annonce = {
   photo_url: string | null;
   categorie: string;
   prix_vente: number;
-  boutiques: { nom_public: string | null }[] | null;
-};
+  boutiques: { nom_public: string | null; adresse: string | null }[] | null;};
 
 type Props = {
   initial: Annonce[];

@@ -35,7 +35,7 @@ export default async function NouvelleBoutiquePage() {
         <CardHeader>
           <CardTitle>Activer ma boutique</CardTitle>
           <CardDescription>
-            Commencez à vendre votre matériel sur Dealer. Votre boutique sera
+            Commencez à vendre votre matériel sur Marché Central. Votre boutique sera
             visible publiquement après vérification.
           </CardDescription>
         </CardHeader>
