@@ -33,6 +33,7 @@ export function AnnonceCard({ annonce, termeRecherche }: Props) {
           <img
             src={annonce.photo_url}
             alt={annonce.nom_produit}
+            loading="lazy"
             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
           />
         ) : (
