@@ -1,0 +1,38 @@
+##### test de charge #####
+-ajouter 
+
+INSERT INTO annonces (
+  boutique_id, nom_produit, marque, description, categorie,
+  prix_fournisseur, taux_marge, prix_vente, stock_quantite, photo_url
+)
+SELECT
+  a.boutique_id,
+  a.nom_produit || ' — lot test ' || g,
+  a.marque, a.description, a.categorie,
+  a.prix_fournisseur, a.taux_marge, a.prix_vente, a.stock_quantite,
+  a.photo_url
+FROM annonces a
+CROSS JOIN generate_series(1, 50) AS g
+WHERE a.nom_produit NOT ILIKE '%lot test%';
+
+
+-supprimer (ce quon a ajoute)
+
+DELETE FROM annonces WHERE nom_produit ILIKE '%lot test%';
+
+
+
+
+##### pour lalgo recommandation #####
+
+-ajouter
+INSERT INTO demandes (utilisateur_id, annonce_id, statut, numero_client, nom_entreprise_client)
+SELECT '7aa5671c-15e3-4112-b584-74e594fb1f19', a.id, 'creee', '+237600000000', 'Test reco'
+FROM annonces a
+WHERE a.nom_produit NOT ILIKE '%lot test%'
+LIMIT 3;
+
+-supprimer ce qui a été ajoute
+DELETE FROM demandes WHERE nom_entreprise_client = 'Test reco';
+
+

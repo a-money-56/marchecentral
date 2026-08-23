@@ -3,8 +3,23 @@ import { PublicFooter } from "@/components/public-footer";
 import { VendeursCarousel } from "@/components/vendeurs-carousel";
 import { HeroSlideshow } from "@/components/hero-slideshow";
 import { AnnoncesInfiniteGrid } from "@/components/annonces-infinite-grid";
+import { RecommandationsPerso } from "@/components/recommandations-perso";
+import { AnnonceCard } from "@/components/annonce-card";
 import { createSupabaseServer } from "@/lib/supabase/server";
 import { getDecouverteVendeurs } from "@/modules/catalogue/decouverte-vendeurs";
+
+type Annonce = {
+  id: string;
+  nom_produit: string;
+  marque: string | null;
+  photo_url: string | null;
+  categorie: string;
+  prix_vente: number;
+  boutiques:
+    | { nom_public: string | null; adresse: string | null }
+    | { nom_public: string | null; adresse: string | null }[]
+    | null;
+};
 
 const TAILLE_LOT = 12;
 
@@ -19,6 +34,12 @@ export default async function HomePage() {
     .not("photo_url", "is", null)
     .order("created_at", { ascending: false })
     .limit(4);
+
+  // Les plus demandés (jointure demandes via fonction SQL)
+  const { data: topDemandes } = await supabase.rpc(
+    "top_annonces_demandees",
+    { n: 8 },
+  );
 
   // Premier lot du scroll infini (servi côté serveur pour le SEO)
   const { data: annoncesInitiales, count } = await supabase
@@ -36,6 +57,19 @@ export default async function HomePage() {
   const total = count ?? 0;
   const decouverte = await getDecouverteVendeurs();
 
+  const top = (topDemandes ?? []).map((t: any) => ({
+    id: t.id as string,
+    nom_produit: t.nom_produit as string,
+    marque: (t.marque as string | null) ?? null,
+    photo_url: (t.photo_url as string | null) ?? null,
+    categorie: t.categorie as string,
+    prix_vente: Number(t.prix_vente),
+    boutiques: {
+      nom_public: (t.boutique_nom as string | null) ?? null,
+      adresse: (t.boutique_adresse as string | null) ?? null,
+    },
+  }));
+
   return (
     <div className="flex min-h-screen flex-col bg-muted">
       <PublicHeader />
@@ -52,6 +86,27 @@ export default async function HomePage() {
               </p>
             </div>
             <VendeursCarousel items={decouverte} />
+          </section>
+        )}
+
+        {/* Personnalisation (catégories consultées) */}
+        <RecommandationsPerso />
+
+        {/* Les plus demandés */}
+        {top.length > 0 && (
+          <section className="mb-12">
+            <div className="mb-6">
+              <h2 className="text-2xl font-bold">🔥 Les plus demandés</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Les produits qui génèrent le plus de demandes sur la
+                plateforme
+              </p>
+            </div>
+            <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
+              {top.map((a: Annonce) => (
+                <AnnonceCard key={a.id} annonce={a} />
+              ))}
+            </div>
           </section>
         )}
 
