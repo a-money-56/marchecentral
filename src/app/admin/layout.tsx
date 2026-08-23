@@ -15,9 +15,11 @@ export default async function AdminLayout({
         <div className="mx-auto flex max-w-5xl items-center gap-6 px-4 py-3">
           <Link
             href="/admin"
-            className="text-lg font-extrabold tracking-tight text-primary"
+            className="text-lg font-extrabold tracking-tight"
           >
-            MARCHÉ CENTRAL{" "}
+            <span className="text-foreground">marche</span>
+            <span className="text-primary">central</span>
+            {" "}
             <span className="text-sm font-medium text-muted-foreground">
               Back-office
             </span>

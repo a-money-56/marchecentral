@@ -76,8 +76,9 @@ export default function AuthPage() {
     <main className="flex min-h-screen items-center justify-center bg-muted p-4">
       <div className="w-full max-w-md">
         <div className="mb-6 text-center">
-          <span className="text-2xl font-extrabold tracking-tight text-primary">
-            MARCHÉ CENTRAL
+          <span className="text-2xl font-extrabold tracking-tight">
+            <span className="text-foreground">marche</span>
+            <span className="text-primary">central</span>
           </span>
           <p className="text-sm text-muted-foreground">
             Le matériel professionnel au meilleur prix

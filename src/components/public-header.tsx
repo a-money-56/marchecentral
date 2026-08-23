@@ -102,12 +102,12 @@ export function PublicHeader() {
                 <polyline points="9 22 9 12 15 12 15 22" />
               </svg>
             </div>
-            <div className="flex flex-col">
+            <div className="flex items-center">
               <span className="text-xl font-black tracking-tight text-foreground md:text-2xl">
-                MARCHÉ
+                marche
               </span>
-              <span className="-mt-1 text-xl font-black tracking-tight text-primary md:text-2xl">
-                CENTRAL
+              <span className="text-xl font-black tracking-tight text-primary md:text-2xl">
+                central
               </span>
             </div>
           </Link>

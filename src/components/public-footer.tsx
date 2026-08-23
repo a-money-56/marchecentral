@@ -55,7 +55,7 @@ export function PublicFooter() {
           {/* Marque */}
           <div>
             <p className="text-lg font-black tracking-tight text-foreground">
-              MARCHÉ <span className="text-primary">CENTRAL</span>
+              marche<span className="text-primary">central</span>
             </p>
             <p className="mt-2 text-sm text-muted-foreground">
               Le matériel professionnel au meilleur prix, partout au Cameroun.
