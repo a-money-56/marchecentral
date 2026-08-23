@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { AnnonceCard } from "@/components/annonce-card";
 import { PublicHeader } from "@/components/public-header";
 import { PublicFooter } from "@/components/public-footer";
@@ -70,6 +71,24 @@ export default async function RecherchePage({ searchParams }: Props) {
   const { data: annonces } = await ordered.limit(50);
   const list = annonces ?? [];
 
+  // Recherche dans les boutiques vérifiées (RLS §5.5/§7)
+  const { data: boutiques } =
+    q && q.trim().length > 0
+      ? await supabase
+          .from("boutiques")
+          .select("id, nom_public, adresse, utilisateurs(verifie)")
+          .eq("utilisateurs.verifie", true)
+          .ilike("nom_public", `%${q.trim()}%`)
+          .limit(5)
+      : { data: [] };
+
+  const boutiquesList = (boutiques ?? []).filter((b) => {
+    const util = Array.isArray(b.utilisateurs)
+      ? b.utilisateurs[0]
+      : b.utilisateurs;
+    return util?.verifie === true;
+  });
+
   const filtresActifs = Boolean(
     (q && q.trim()) ||
       (categorie && categorie !== "toutes") ||
@@ -96,7 +115,7 @@ export default async function RecherchePage({ searchParams }: Props) {
                   type="search"
                   name="q"
                   defaultValue={q ?? ""}
-                  placeholder="Produit, marque…"
+                  placeholder="Produit, marque, boutique…"
                 />
               </div>
 
@@ -177,18 +196,63 @@ export default async function RecherchePage({ searchParams }: Props) {
           {categorie && categorie !== "toutes" ? ` dans « ${categorie} »` : ""}
         </p>
 
-        {list.length === 0 ? (
+        {/* Boutiques correspondantes */}
+        {boutiquesList.length > 0 && (
+          <div className="mb-6 rounded-lg border border-primary/20 bg-primary/5 p-4">
+            <h3 className="mb-3 text-base font-semibold text-primary">
+              Boutiques correspondantes ({boutiquesList.length})
+            </h3>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {boutiquesList.map((b) => (
+                <Link
+                  key={b.id}
+                  href={`/boutique/${b.id}`}
+                  className="flex items-center gap-3 rounded-lg border border-border bg-card p-3 transition-colors hover:border-primary hover:shadow-md"
+                >
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-base font-bold text-primary">
+                    {b.nom_public.charAt(0).toUpperCase()}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold">
+                      {b.nom_public}
+                    </p>
+                    {b.adresse && (
+                      <p className="truncate text-xs text-muted-foreground">
+                        {b.adresse}
+                      </p>
+                    )}
+                  </div>
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="h-4 w-4 shrink-0 text-muted-foreground"
+                  >
+                    <path d="m9 18 6-6-6-6" />
+                  </svg>
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Grille produits OU message vide */}
+        {list.length === 0 && boutiquesList.length === 0 ? (
           <div className="rounded-md bg-card p-8 text-center text-sm text-muted-foreground">
             Aucun vendeur ne possède ce produit pour le moment.
             {filtresActifs && " Essayez d'élargir vos filtres."}
           </div>
-        ) : (
+        ) : list.length > 0 ? (
           <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
             {list.map((a) => (
               <AnnonceCard key={a.id} annonce={a} termeRecherche={q ?? null} />
             ))}
           </div>
-        )}
+        ) : null}
       </main>
       <PublicFooter />
     </div>
