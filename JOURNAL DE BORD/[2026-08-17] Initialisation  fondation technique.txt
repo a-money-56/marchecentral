@@ -1499,3 +1499,32 @@ déployée.
 - URLs stockées dans `photo_1_url` et `photo_2_url`
 
 **Tests reportés :** en attente du rétablissement Twilio (OTP SMS).
+
+
+
+
+
+
+
+## [2026-08-24] — Affichage des photos de boutique dans /admin/vendeurs ✅
+
+**Objectif :** faciliter la validation visuelle des nouvelles boutiques
+par l'équipe De-Lect.
+
+**Ajouts :**
+- Composant `PhotoViewer` (client) : miniatures cliquables avec modal
+  d'agrandissement plein écran (overlay noir, bouton ✕, clic sur
+  overlay pour fermer)
+- Requête Supabase enrichie pour récupérer `photo_1_url` et
+  `photo_2_url` depuis la table `boutiques`
+- Colonne "Photos" ajoutée dans le tableau desktop (miniatures 64x64)
+- Section photos dans les cartes mobile (label "Photos de la
+  boutique" + miniatures)
+- Affichage "Aucune photo" pour les boutiques créées avant cette
+  feature
+
+**Boutique Delect sarl :** 2 photos ajoutées manuellement via
+Supabase Storage + UPDATE SQL pour valider le workflow complet.
+
+**Validation :** miniatures affichées + modal d'agrandissement
+fonctionnel sur desktop et mobile.
