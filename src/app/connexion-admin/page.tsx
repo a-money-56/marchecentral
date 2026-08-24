@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { AdminSurface } from "@/components/admin-shell";
+
 
 export default function AdminConnexionPage() {
   const router = useRouter();
@@ -34,7 +36,7 @@ export default function AdminConnexionPage() {
   }
 
   return (
-    <main className="admin-dark flex min-h-screen items-center justify-center bg-muted p-4">
+    <AdminSurface className="flex min-h-screen items-center justify-center bg-muted p-4">
       <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle>Accès Back-office</CardTitle>
@@ -75,6 +77,6 @@ export default function AdminConnexionPage() {
           </form>
         </CardContent>
       </Card>
-    </main>
+    </AdminSurface>
   );
 }
