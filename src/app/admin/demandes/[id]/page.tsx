@@ -86,9 +86,12 @@ const marge = annonce ? prixVenteFinal - annonce.prix_fournisseur : 0;
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-3">
-          <Link href="/admin/demandes" className="text-muted-foreground hover:text-foreground">
+          <Link
+            href="/admin/demandes"
+            className="text-muted-foreground hover:text-foreground"
+          >
             ←
           </Link>
           <h1 className="text-xl font-bold">{demande.numero_affichage}</h1>
@@ -256,36 +259,83 @@ const marge = annonce ? prixVenteFinal - annonce.prix_fournisseur : 0;
               Aucun vendeur alternatif pour cette demande.
             </p>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Ordre</TableHead>
-                  <TableHead>Boutique</TableHead>
-                  <TableHead>Produit</TableHead>
-                  <TableHead>Prix vente</TableHead>
-                  <TableHead>Téléphone</TableHead>
-                  <TableHead>Statut contact</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+            <>
+              {/* MOBILE : cartes */}
+              <div className="space-y-3 md:hidden">
                 {alternatifs.map((alt) => {
-                  const altAnnonce = Array.isArray(alt.annonces) ? alt.annonces[0] : alt.annonces;
+                  const altAnnonce = Array.isArray(alt.annonces)
+                    ? alt.annonces[0]
+                    : alt.annonces;
                   const altBoutique = extraireBoutique(altAnnonce);
                   const altVendeur = extraireUtilisateur(altBoutique);
                   return (
-                    <TableRow key={alt.id}>
-                      <TableCell className="font-medium">{alt.ordre_priorite}</TableCell>
-                      <TableCell>{altBoutique?.nom_public ?? "—"}</TableCell>
-                      <TableCell>{altAnnonce?.nom_produit ?? "—"}</TableCell>
-                      <TableCell>{altAnnonce?.prix_vente?.toLocaleString("fr-FR")} FCFA</TableCell>
-                      <TableCell>{altVendeur?.telephone ?? "—"}</TableCell>
-                      <TableCell><BadgeStatutContact statut={alt.statut_contact} /></TableCell>
-                    </TableRow>
+                    <div
+                      key={alt.id}
+                      className="rounded-xl border border-border bg-muted/50 p-3"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-muted-foreground">
+                          Priorité {alt.ordre_priorite}
+                        </span>
+                        <BadgeStatutContact statut={alt.statut_contact} />
+                      </div>
+                      <p className="mt-2 text-sm font-medium">
+                        {altBoutique?.nom_public ?? "—"}
+                      </p>
+                      <p className="text-sm">{altAnnonce?.nom_produit ?? "—"}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {altAnnonce?.prix_vente?.toLocaleString("fr-FR")} FCFA
+                      </p>
+                      <p className="mt-1 text-sm font-medium text-primary">
+                        📞 {altVendeur?.telephone ?? "—"}
+                      </p>
+                    </div>
                   );
                 })}
-              </TableBody>
-            </Table>
-          )}
+              </div>
+
+              {/* DESKTOP : tableau */}
+              <div className="hidden md:block">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Ordre</TableHead>
+                      <TableHead>Boutique</TableHead>
+                      <TableHead>Produit</TableHead>
+                      <TableHead>Prix vente</TableHead>
+                      <TableHead>Téléphone</TableHead>
+                      <TableHead>Statut contact</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {alternatifs.map((alt) => {
+                      const altAnnonce = Array.isArray(alt.annonces)
+                        ? alt.annonces[0]
+                        : alt.annonces;
+                      const altBoutique = extraireBoutique(altAnnonce);
+                      const altVendeur = extraireUtilisateur(altBoutique);
+                      return (
+                        <TableRow key={alt.id}>
+                          <TableCell className="font-medium">
+                            {alt.ordre_priorite}
+                          </TableCell>
+                          <TableCell>{altBoutique?.nom_public ?? "—"}</TableCell>
+                          <TableCell>{altAnnonce?.nom_produit ?? "—"}</TableCell>
+                          <TableCell>
+                            {altAnnonce?.prix_vente?.toLocaleString("fr-FR")} FCFA
+                          </TableCell>
+                          <TableCell>{altVendeur?.telephone ?? "—"}</TableCell>
+                          <TableCell>
+                            <BadgeStatutContact statut={alt.statut_contact} />
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            </>
+          )}         
         </CardContent>
       </Card>
     </div>

@@ -162,32 +162,62 @@ export default async function AdminContactsPage({
                 : "Aucun contact pour le moment. Les contacts sont ajoutés automatiquement à la clôture des demandes."}
             </p>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Nom</TableHead>
-                  <TableHead>Type</TableHead>
-                  <TableHead>Téléphone</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Ajouté le</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+            <>
+              {/* MOBILE : cartes */}
+              <div className="space-y-3 md:hidden">
                 {contacts.map((contact) => (
-                  <TableRow key={contact.id}>
-                    <TableCell className="font-medium">{contact.nom}</TableCell>
-                    <TableCell>
+                  <div
+                    key={contact.id}
+                    className="rounded-xl border border-border bg-card p-4 shadow-sm"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="font-semibold">{contact.nom}</p>
                       <BadgeType type={contact.type_relation} />
-                    </TableCell>
-                    <TableCell>{contact.telephone || "—"}</TableCell>
-                    <TableCell>{contact.email || "—"}</TableCell>
-                    <TableCell>
+                    </div>
+                    <p className="mt-2 text-sm">{contact.telephone || "—"}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {contact.email || "—"}
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Ajouté le{" "}
                       {new Date(contact.date_ajout).toLocaleDateString("fr-FR")}
-                    </TableCell>
-                  </TableRow>
+                    </p>
+                  </div>
                 ))}
-              </TableBody>
-            </Table>
+              </div>
+
+              {/* DESKTOP : tableau */}
+              <div className="hidden md:block">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Nom</TableHead>
+                      <TableHead>Type</TableHead>
+                      <TableHead>Téléphone</TableHead>
+                      <TableHead>Email</TableHead>
+                      <TableHead>Ajouté le</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {contacts.map((contact) => (
+                      <TableRow key={contact.id}>
+                        <TableCell className="font-medium">
+                          {contact.nom}
+                        </TableCell>
+                        <TableCell>
+                          <BadgeType type={contact.type_relation} />
+                        </TableCell>
+                        <TableCell>{contact.telephone || "—"}</TableCell>
+                        <TableCell>{contact.email || "—"}</TableCell>
+                        <TableCell>
+                          {new Date(contact.date_ajout).toLocaleDateString("fr-FR")}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </>
           )}
         </CardContent>
       </Card>

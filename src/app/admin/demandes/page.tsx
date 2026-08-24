@@ -58,6 +58,14 @@ function BadgeStatut({ statut }: { statut: string }) {
   }
 }
 
+function extraireAnnonce(d: any) {
+  const annonce = Array.isArray(d.annonces) ? d.annonces[0] : d.annonces;
+  const boutique = Array.isArray(annonce?.boutiques)
+    ? annonce?.boutiques?.[0]
+    : annonce?.boutiques;
+  return { annonce, boutique };
+}
+
 export default async function AdminDemandesPage({ searchParams }: Props) {
   const { statut, date_debut, date_fin, q } = await searchParams;
   const filtre = statut ?? "tous";
@@ -88,8 +96,8 @@ export default async function AdminDemandesPage({ searchParams }: Props) {
 
   return (
     <div className="space-y-4">
-      {/* Filtres statut */}
-      <div className="flex flex-wrap items-center gap-2">
+      {/* Pills statut — scrollables sur mobile */}
+      <div className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">
         {FILTRES.map((f) => (
           <Link
             key={f.valeur}
@@ -100,8 +108,8 @@ export default async function AdminDemandesPage({ searchParams }: Props) {
             }
             className={
               filtre === f.valeur
-                ? "rounded-full bg-primary px-3 py-1 text-xs font-medium text-primary-foreground"
-                : "rounded-full bg-card px-3 py-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+                ? "shrink-0 rounded-full bg-primary px-3 py-1 text-xs font-medium text-primary-foreground"
+                : "shrink-0 rounded-full bg-card px-3 py-1 text-xs font-medium text-muted-foreground hover:text-foreground"
             }
           >
             {f.label}
@@ -154,7 +162,7 @@ export default async function AdminDemandesPage({ searchParams }: Props) {
             {filtre !== "tous" && (
               <input type="hidden" name="statut" value={filtre} />
             )}
-            <div className="sm:col-span-2 lg:col-span-4 flex items-end gap-2">
+            <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-4">
               <Button type="submit">Filtrer</Button>
               <Link
                 href="/admin/demandes"
@@ -167,7 +175,6 @@ export default async function AdminDemandesPage({ searchParams }: Props) {
         </CardContent>
       </Card>
 
-      {/* Tableau + Export CSV */}
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
@@ -188,67 +195,108 @@ export default async function AdminDemandesPage({ searchParams }: Props) {
               Aucune demande pour ce filtre.
             </p>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>N°</TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Produit</TableHead>
-                  <TableHead>Client</TableHead>
-                  <TableHead>Statut</TableHead>
-                  <TableHead>Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+            <>
+              {/* MOBILE : cartes empilées */}
+              <div className="space-y-3 md:hidden">
                 {list.map((d) => {
-                  const annonce = Array.isArray(d.annonces)
-                    ? d.annonces[0]
-                    : d.annonces;
-                  const boutique = Array.isArray(annonce?.boutiques)
-                    ? annonce?.boutiques?.[0]
-                    : annonce?.boutiques;
+                  const { annonce, boutique } = extraireAnnonce(d);
                   return (
-                    <TableRow key={d.id}>
-                      <TableCell className="font-medium">
-                        {d.numero_affichage}
-                      </TableCell>
-                      <TableCell>
-                        {new Date(d.date_creation).toLocaleString("fr-FR", {
-                          day: "2-digit",
-                          month: "2-digit",
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}
-                      </TableCell>
-                      <TableCell>
-                        <p>{annonce?.nom_produit ?? "—"}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {boutique?.nom_public ?? ""} —{" "}
-                          {annonce?.prix_vente?.toLocaleString("fr-FR")} FCFA
-                        </p>
-                      </TableCell>
-                      <TableCell>
-                        <p>{d.nom_entreprise_client ?? "—"}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {d.numero_client ?? ""}
-                        </p>
-                      </TableCell>
-                      <TableCell>
+                    <Link
+                      key={d.id}
+                      href={`/admin/demandes/${d.id}`}
+                      className="block rounded-xl border border-border bg-card p-4 shadow-sm transition-all hover:shadow-md"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold">{d.numero_affichage}</span>
                         <BadgeStatut statut={d.statut} />
-                      </TableCell>
-                      <TableCell>
-                        <Link
-                          href={`/admin/demandes/${d.id}`}
-                          className="text-sm text-primary hover:underline"
-                        >
-                          Traiter →
-                        </Link>
-                      </TableCell>
-                    </TableRow>
+                      </div>
+                      <p className="mt-2 text-sm font-medium">
+                        {annonce?.nom_produit ?? "—"}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {boutique?.nom_public ?? ""} —{" "}
+                        {annonce?.prix_vente?.toLocaleString("fr-FR")} FCFA
+                      </p>
+                      <div className="mt-2 space-y-0.5 border-t border-border pt-2 text-xs text-muted-foreground">
+                        <p>{d.nom_entreprise_client ?? "—"}</p>
+                        <p>{d.numero_client ?? ""}</p>
+                        <p>
+                          {new Date(d.date_creation).toLocaleString("fr-FR", {
+                            day: "2-digit",
+                            month: "2-digit",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </p>
+                      </div>
+                      <p className="mt-2 text-sm font-medium text-primary">
+                        Traiter →
+                      </p>
+                    </Link>
                   );
                 })}
-              </TableBody>
-            </Table>
+              </div>
+
+              {/* DESKTOP : tableau */}
+              <div className="hidden md:block">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>N°</TableHead>
+                      <TableHead>Date</TableHead>
+                      <TableHead>Produit</TableHead>
+                      <TableHead>Client</TableHead>
+                      <TableHead>Statut</TableHead>
+                      <TableHead>Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {list.map((d) => {
+                      const { annonce, boutique } = extraireAnnonce(d);
+                      return (
+                        <TableRow key={d.id}>
+                          <TableCell className="font-medium">
+                            {d.numero_affichage}
+                          </TableCell>
+                          <TableCell>
+                            {new Date(d.date_creation).toLocaleString("fr-FR", {
+                              day: "2-digit",
+                              month: "2-digit",
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })}
+                          </TableCell>
+                          <TableCell>
+                            <p>{annonce?.nom_produit ?? "—"}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {boutique?.nom_public ?? ""} —{" "}
+                              {annonce?.prix_vente?.toLocaleString("fr-FR")} FCFA
+                            </p>
+                          </TableCell>
+                          <TableCell>
+                            <p>{d.nom_entreprise_client ?? "—"}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {d.numero_client ?? ""}
+                            </p>
+                          </TableCell>
+                          <TableCell>
+                            <BadgeStatut statut={d.statut} />
+                          </TableCell>
+                          <TableCell>
+                            <Link
+                              href={`/admin/demandes/${d.id}`}
+                              className="text-sm text-primary hover:underline"
+                            >
+                              Traiter →
+                            </Link>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            </>
           )}
         </CardContent>
       </Card>

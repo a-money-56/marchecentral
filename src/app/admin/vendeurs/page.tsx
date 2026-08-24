@@ -152,37 +152,16 @@ export default async function AdminVendeursPage({ searchParams }: Props) {
               Aucun vendeur dans ce filtre.
             </p>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Vendeur</TableHead>
-                  <TableHead>Téléphone</TableHead>
-                  <TableHead>Boutique</TableHead>
-                  <TableHead>Annonces</TableHead>
-                  <TableHead>Confiance</TableHead>
-                  <TableHead>Statut</TableHead>
-                  <TableHead className="w-44">Action</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+            <>
+              {/* MOBILE : cartes */}
+              <div className="space-y-3 md:hidden">
                 {list.map((v) => (
-                  <TableRow key={v.id}>
-                    <TableCell>
-                      <p className="font-medium">{v.nom}</p>
-                      <p className="text-xs text-muted-foreground">{v.email ?? "—"}</p>
-                    </TableCell>
-                    <TableCell>{v.telephone ?? "—"}</TableCell>
-                    <TableCell>
-                      <p>{v.boutiqueNom}</p>
-                      {v.boutiqueAdresse && (
-                        <p className="text-xs text-muted-foreground">
-                          📍 {v.boutiqueAdresse}
-                        </p>
-                      )}
-                    </TableCell>
-                    <TableCell>{v.nbAnnonces}</TableCell>
-                    <TableCell>{v.nbCloturees} clôturée(s)</TableCell>
-                    <TableCell>
+                  <div
+                    key={v.id}
+                    className="rounded-xl border border-border bg-card p-4 shadow-sm"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="font-semibold">{v.nom}</p>
                       {v.bannie ? (
                         <Badge variant="destructive">Bannie</Badge>
                       ) : v.verifie ? (
@@ -190,24 +169,103 @@ export default async function AdminVendeursPage({ searchParams }: Props) {
                       ) : (
                         <Badge variant="warning">À vérifier</Badge>
                       )}
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex flex-col gap-2">
-                        <VerifierButton vendeurId={v.id} nom={v.nom} verifie={v.verifie} />
-                        {v.boutiqueId && (
-                          <BannirButton
-                            vendeurId={v.id}
-                            nom={v.nom}
-                            bannie={v.bannie}
-                          />
-                        )}
-                      </div>
-                    </TableCell>
-                    
-                  </TableRow>
+                    </div>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {v.email ?? "—"}
+                    </p>
+                    <p className="mt-1 text-sm">{v.telephone ?? "—"}</p>
+                    <p className="mt-2 text-sm font-medium">{v.boutiqueNom}</p>
+                    {v.boutiqueAdresse && (
+                      <p className="text-xs text-muted-foreground">
+                        📍 {v.boutiqueAdresse}
+                      </p>
+                    )}
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {v.nbAnnonces} annonce(s) · {v.nbCloturees} clôturée(s)
+                    </p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <VerifierButton
+                        vendeurId={v.id}
+                        nom={v.nom}
+                        verifie={v.verifie}
+                      />
+                      {v.boutiqueId && (
+                        <BannirButton
+                          vendeurId={v.id}
+                          nom={v.nom}
+                          bannie={v.bannie}
+                        />
+                      )}
+                    </div>
+                  </div>
                 ))}
-              </TableBody>
-            </Table>
+              </div>
+
+              {/* DESKTOP : tableau */}
+              <div className="hidden md:block">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Vendeur</TableHead>
+                      <TableHead>Téléphone</TableHead>
+                      <TableHead>Boutique</TableHead>
+                      <TableHead>Annonces</TableHead>
+                      <TableHead>Confiance</TableHead>
+                      <TableHead>Statut</TableHead>
+                      <TableHead className="w-44">Action</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {list.map((v) => (
+                      <TableRow key={v.id}>
+                        <TableCell>
+                          <p className="font-medium">{v.nom}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {v.email ?? "—"}
+                          </p>
+                        </TableCell>
+                        <TableCell>{v.telephone ?? "—"}</TableCell>
+                        <TableCell>
+                          <p>{v.boutiqueNom}</p>
+                          {v.boutiqueAdresse && (
+                            <p className="text-xs text-muted-foreground">
+                              📍 {v.boutiqueAdresse}
+                            </p>
+                          )}
+                        </TableCell>
+                        <TableCell>{v.nbAnnonces}</TableCell>
+                        <TableCell>{v.nbCloturees} clôturée(s)</TableCell>
+                        <TableCell>
+                          {v.bannie ? (
+                            <Badge variant="destructive">Bannie</Badge>
+                          ) : v.verifie ? (
+                            <Badge variant="success">Vérifié</Badge>
+                          ) : (
+                            <Badge variant="warning">À vérifier</Badge>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex flex-col gap-2">
+                            <VerifierButton
+                              vendeurId={v.id}
+                              nom={v.nom}
+                              verifie={v.verifie}
+                            />
+                            {v.boutiqueId && (
+                              <BannirButton
+                                vendeurId={v.id}
+                                nom={v.nom}
+                                bannie={v.bannie}
+                              />
+                            )}
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </>
           )}
         </CardContent>
       </Card>
