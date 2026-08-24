@@ -1528,3 +1528,46 @@ Supabase Storage + UPDATE SQL pour valider le workflow complet.
 
 **Validation :** miniatures affichées + modal d'agrandissement
 fonctionnel sur desktop et mobile.
+
+
+
+
+
+
+
+
+
+## [2026-08-24] — Migration vers 39 catégories Alibaba ✅
+
+**Changement :** remplacement des anciennes catégories (Électricité,
+BTP, Plomberie, etc.) par les 39 catégories Alibaba fournies par
+l'utilisateur.
+
+**Actions :**
+- Mise à jour de `src/lib/categories.ts` avec les 39 nouvelles
+  catégories
+- Script SQL de mapping exécuté pour migrer les annonces existantes :
+  * Électricité → Équipements & Fournitures Électriques
+  * BTP → Machines pour le Bâtiment & la Construction
+  * Plomberie → Bricolage & Quincaillerie
+  * Réseaux & Télécom → Équipements & Fournitures Électriques
+  * Outillage → Bricolage & Quincaillerie
+  * Quincaillerie → Bricolage & Quincaillerie
+  * Climatisation & Froid → Électroménager
+  * Énergie solaire → Énergies renouvelables
+  * Alimentation → Agriculture, Aliments & Boissons
+  * Sécurité & Vidéosurveillance → Sûreté & sécurité
+  * mode → Vêtements & Accessoires
+  * Pompes & Hydraulique → Machines pour le Bâtiment & la Construction
+  * Prestataires → Services
+  * Location voitures → Véhicules et transport
+  * Location salles & événements → Services
+
+**Impact :**
+- Header public (barre de catégories scrollable) : 39 catégories
+- Page recherche `/recherche` : filtres par nouvelle catégorie
+- Footer : liens vers catégories mis à jour automatiquement
+
+**Test reporté :** formulaire `/catalogue/nouvelle` (liste déroulante
+des 39 catégories) — en attente du rétablissement Twilio pour
+l'authentification OTP.
