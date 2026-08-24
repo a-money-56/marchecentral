@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CATEGORIES } from "@/lib/categories";
+import { createSupabaseAdmin } from "@/lib/supabase/admin";
 
 const ENTREPRISES_PARTENAIRES = [
   "ElecPro SARL",
@@ -14,7 +15,28 @@ const ENTREPRISES_PARTENAIRES = [
   "Connectivité Plus",
 ];
 
-export function PublicFooter() {
+export async function PublicFooter() {
+  const admin = createSupabaseAdmin();
+
+  // Récupérer les vraies boutiques vérifiées
+  const { data: boutiques } = await admin
+    .from("boutiques")
+    .select("nom_public, utilisateurs(verifie)")
+    .order("nom_public", { ascending: true });
+
+  const boutiquesVerifiees = (boutiques ?? []).filter((b) => {
+    const utilisateur = Array.isArray(b.utilisateurs)
+      ? b.utilisateurs[0]
+      : b.utilisateurs;
+    return utilisateur?.verifie === true;
+  });
+
+  // Fusionner : vraies boutiques d'abord, puis noms fictifs pour compléter
+  const nomsAffiches = [
+    ...boutiquesVerifiees.map((b) => b.nom_public),
+    ...ENTREPRISES_PARTENAIRES,
+  ];
+
   return (
     <footer className="mt-12 border-t border-border bg-gradient-to-b from-card to-muted/20">
       {/* Barre de confiance avec défilement */}
@@ -30,7 +52,7 @@ export function PublicFooter() {
             
             {/* Marquee animation */}
             <div className="flex animate-marquee gap-8 whitespace-nowrap">
-              {[...ENTREPRISES_PARTENAIRES, ...ENTREPRISES_PARTENAIRES].map(
+              {[...nomsAffiches, ...nomsAffiches].map(
                 (nom, i) => (
                   <div
                     key={i}
