@@ -141,7 +141,15 @@ export default async function AdminContactsPage({
       {/* Tableau des contacts */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Contacts partenaires</CardTitle>
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-base">Contacts partenaires</CardTitle>
+            <a
+              href="/api/admin/export/contacts"
+              className="text-sm text-primary hover:underline"
+            >
+              Exporter CSV →
+            </a>
+          </div>
           <CardDescription>
             Alimenté automatiquement à la clôture des demandes (spec §5.4)
           </CardDescription>

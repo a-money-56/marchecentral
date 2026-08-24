@@ -43,6 +43,12 @@ export default async function AdminLayout({
 >
   Contacts
 </Link>
+<Link
+  href="/admin/statistiques"
+  className="font-medium text-foreground hover:text-primary"
+>
+  Statistiques
+</Link>
           </nav>
           <Link
             href="/"
