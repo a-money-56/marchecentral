@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/table";
 import { VerifierButton } from "./verifier-button";
 import { BannirButton } from "./bannir-button";
+import { PhotoViewer } from "./photo-viewer";
 
 type Props = { searchParams: Promise<{ filtre?: string }> };
 
@@ -55,7 +56,7 @@ export default async function AdminVendeursPage({ searchParams }: Props) {
   const { data: vendeurs } = await admin
     .from("utilisateurs")
     .select(
-      "id, nom_entreprise_ou_personne, telephone, email, localisation, verifie, boutiques(id, nom_public, adresse, bannie, annonces(id, nom_produit, disponible))",
+      "id, nom_entreprise_ou_personne, telephone, email, localisation, verifie, boutiques(id, nom_public, adresse, bannie, photo_1_url, photo_2_url, annonces(id, nom_produit, disponible))",
     )
     .eq("boutique_activee", true);
 
@@ -89,6 +90,8 @@ export default async function AdminVendeursPage({ searchParams }: Props) {
       boutiqueAdresse: boutique?.adresse ?? null,
       boutiqueId: (boutique?.id as string) ?? null,
       bannie: Boolean(boutique?.bannie),
+      photo1Url: (boutique?.photo_1_url as string | null) ?? null,
+      photo2Url: (boutique?.photo_2_url as string | null) ?? null,
       nbAnnonces: annonces.length,
       nbCloturees: confiance.get(v.id) ?? 0,
     };
@@ -105,6 +108,14 @@ export default async function AdminVendeursPage({ searchParams }: Props) {
     if (a.verifie !== b.verifie) return a.verifie ? 1 : -1;
     return b.nbCloturees - a.nbCloturees;
   });
+
+  // Construit la liste de photos d'un vendeur (filtre les URLs vides)
+  function photosDe(v: (typeof enrichis)[number]) {
+    const photos: { url: string; label: string }[] = [];
+    if (v.photo1Url) photos.push({ url: v.photo1Url, label: "Photo 1 de la boutique" });
+    if (v.photo2Url) photos.push({ url: v.photo2Url, label: "Photo 2 de la boutique" });
+    return photos;
+  }
 
   return (
     <div className="space-y-4">
@@ -180,7 +191,16 @@ export default async function AdminVendeursPage({ searchParams }: Props) {
                         📍 {v.boutiqueAdresse}
                       </p>
                     )}
-                    <p className="mt-1 text-xs text-muted-foreground">
+
+                    {/* Photos de la boutique */}
+                    <div className="mt-2">
+                      <p className="mb-1 text-xs font-medium text-muted-foreground">
+                        Photos de la boutique
+                      </p>
+                      <PhotoViewer photos={photosDe(v)} />
+                    </div>
+
+                    <p className="mt-2 text-xs text-muted-foreground">
                       {v.nbAnnonces} annonce(s) · {v.nbCloturees} clôturée(s)
                     </p>
                     <div className="mt-3 flex flex-wrap gap-2">
@@ -209,6 +229,7 @@ export default async function AdminVendeursPage({ searchParams }: Props) {
                       <TableHead>Vendeur</TableHead>
                       <TableHead>Téléphone</TableHead>
                       <TableHead>Boutique</TableHead>
+                      <TableHead>Photos</TableHead>
                       <TableHead>Annonces</TableHead>
                       <TableHead>Confiance</TableHead>
                       <TableHead>Statut</TableHead>
@@ -232,6 +253,9 @@ export default async function AdminVendeursPage({ searchParams }: Props) {
                               📍 {v.boutiqueAdresse}
                             </p>
                           )}
+                        </TableCell>
+                        <TableCell>
+                          <PhotoViewer photos={photosDe(v)} />
                         </TableCell>
                         <TableCell>{v.nbAnnonces}</TableCell>
                         <TableCell>{v.nbCloturees} clôturée(s)</TableCell>
