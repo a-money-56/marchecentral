@@ -1571,3 +1571,95 @@ l'utilisateur.
 **Test reporté :** formulaire `/catalogue/nouvelle` (liste déroulante
 des 39 catégories) — en attente du rétablissement Twilio pour
 l'authentification OTP.
+
+
+
+
+
+
+
+
+
+
+
+## [2026-08-24] — PWA : Marché Central installable comme une app ✅
+
+**Objectif :** permettre aux utilisateurs d'installer le site sur leur
+écran d'accueil (Android/iOS) pour un accès rapide type application.
+
+**Composants ajoutés :**
+- `public/manifest.webmanifest` : nom, couleurs de marque (vert
+  émeraude #059669), icônes 192/512, mode standalone, orientation
+  portrait
+- `public/sw.js` : service worker avec stratégie prudente :
+  * Assets statiques + images (locales & Supabase Storage) :
+    cache-first pour la rapidité
+  * Pages publiques : network-first + copie cache (offline limité)
+  * Pages privées (profil, admin, négociation, API) : JAMAIS mises
+    en cache — sécurité des données personnelles
+- `src/components/pwa-register.tsx` : enregistrement du SW côté client
+- Icônes générées depuis `icon.png` (1080x1080) en 512px et 192px
+  via PowerShell/System.Drawing
+
+**Intégration layout racine :**
+- `metadata.manifest` + `appleWebApp` (iOS plein écran)
+- `viewport.themeColor` (#059669)
+- `<PwaRegister />` monté dans le `<body>`
+
+**Validation :** manifest accessible, SW "activated", proposition
+d'installation sur desktop, installation réussie sur téléphone
+(Android/iOS) après déploiement HTTPS.
+
+
+
+
+
+
+
+
+
+
+
+
+## [2026-08-24] — Migration & Sauvegarde complète ✅
+
+**Objectif :** sécuriser 100% de l'écosystème Marché Central en local
+(code, secrets, données, photos, configs serveur).
+
+**Inventaire complet réalisé :**
+- Local : projet `dealer` + `.env.local`/`.env.production` (hors git)
+- VPS : `/opt/marchecentral/app` + bridges de paiement + Nginx + SSL
+- Supabase : projet `dealer` (eu-west-3), 10 tables métier, 2 buckets
+  Storage (`boutiques-photos`, `annonces-photos`)
+
+**Sauvegardes créées :**
+1. Archive app Next.js (sans node_modules/.next/.git) : 2,1 Mo
+2. Archive payment bridges (blakrock + dealer) : 6,5 Mo
+3. Archive configs Nginx : 2 Ko
+4. Archive certificats Let's Encrypt : 8,7 Ko
+5. Dump SQL complet (45 tables) : 290 Ko
+6. Dump SQL schéma public (10 tables métier) : 114 Ko
+7. Archive photos Supabase Storage (7 fichiers) : 427 Ko
+
+**Problèmes rencontrés et résolus :**
+- API Supabase Storage : format de requête list (ajout champ
+  `prefix` obligatoire)
+- Structure hiérarchique Storage : exploration récursive des
+  sous-dossiers (UUID utilisateur)
+- Bannissement IP IPv6 du VPS par Supabase : contournement via
+  pooler de transaction (port 6543)
+- Base Supabase en pause : réveil via dashboard avant dump
+
+**Transfert :** toutes les archives téléchargées sur PC local
+(`C:\Users\DeLL\Backups\marchecentral\`) via SCP.
+
+**Documentation de référence ajoutée au projet :**
+- `dealer-instructions-ia-dev IMPORTANT.txt` (spécifications complètes)
+- `dealer-diagramme-etats-demande.txt` (cycle de vie Demande)
+- `dealer-diagramme-sequence.txt` (flux complet acheteur→livraison)
+- `dealer-diagramme-er.txt` (modèle de données)
+- `dealer-diagramme-cas-usage.txt` (use cases par acteur)
+
+**Sécurité :** aucun secret exposé dans les échanges. Règle
+appliquée : secrets tapés directement dans les fichiers, jamais
+collés dans le chat.
