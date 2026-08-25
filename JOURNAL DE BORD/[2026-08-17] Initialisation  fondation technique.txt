@@ -1663,3 +1663,50 @@ d'installation sur desktop, installation réussie sur téléphone
 **Sécurité :** aucun secret exposé dans les échanges. Règle
 appliquée : secrets tapés directement dans les fichiers, jamais
 collés dans le chat.
+
+
+
+
+
+
+
+
+
+
+
+## [2026-08-25] — Fonctionnalité paiement CinetPay (dépôts Orange/MTN) ✅
+
+**Fonctionnalité ajoutée** : bouton de paiement flottant 💳 
+disponible sur toutes les pages publiques et l'espace vendeur.
+
+**Flux utilisateur** :
+1. Bulle 💳 flottante (glass morphism émeraude, bottom-right)
+2. Clic → fenêtre overlay avec N° de commande
+3. Vérification du N° → montant verrouillé 🔒
+4. Saisie nom du déposeur + téléphone (237 ajouté automatiquement)
+5. Redirection vers CinetPay (Orange Money / MTN MoMo, dépôts uniquement)
+6. Retour sur page succès/échec
+
+**Pages masquées** (bulle absente) :
+- /admin/* (back-office De-Lect)
+- /connexion-admin
+- /negocier/* (zone de chat IA — préserver zone de saisie mobile)
+
+**Routes API ajoutées** :
+- GET /api/paiement/info?ref=... → vérifie N° et renvoie montant
+- POST /api/paiement/initier → crée paiement via bridge, renvoie URL CinetPay
+
+**Pages ajoutées** :
+- /paiement/succes (page retour paiement validé)
+- /paiement/echec (page retour paiement refusé)
+
+**Retouches back-office** :
+- Badge 💳 à côté du N° de chaque demande dans /admin/demandes
+  (référence à dicter au client/vendeur au moment du retrait)
+
+**Points techniques** :
+- Composant client isolé (anti-hydratation React via mounted state)
+- Formatage automatique numéro camerounais (237 + 9 chiffres)
+- Aperçu en direct du numéro formaté avant envoi
+- Suppression colonne notify_token de l'insert paiements
+  (colonne absente en base)

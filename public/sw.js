@@ -1,9 +1,12 @@
 /* Service Worker Marché Central
    - Assets statiques + images : cache-first (chargement rapide)
    - Pages publiques : network-first + copie cache (offline limité)
-   - Pages privées / admin / API : JAMAIS mises en cache */
+   - Pages privées / admin / API : JAMAIS mises en cache
+   
+   ⚠️ À CHAQUE DÉPLOIEMENT : incrémenter VERSION (v2 → v3 → v4…)
+   pour forcer le renouvellement du cache chez les utilisateurs */
 
-const VERSION = "v1";
+const VERSION = "v2"; // ← à incrémenter à chaque déploiement
 const CACHE_APP = `marchecentral-app-${VERSION}`;
 const CACHE_STATIC = `marchecentral-static-${VERSION}`;
 
