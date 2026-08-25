@@ -268,7 +268,7 @@ return () => {
 
                 <div className="space-y-2">
                   <label className="text-sm font-medium">
-                    Comment recevoir le code ?
+                  Recevoir le code par:
                   </label>
                   <div className="space-y-2">
                     <label className="flex items-center gap-2">
