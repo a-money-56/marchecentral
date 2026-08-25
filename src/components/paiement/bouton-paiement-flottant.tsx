@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 
-// Formatage automatique du numéro camerounais : 237 + 9 chiffres
+type InfoCommande = { montant: number };
+
 function formaterTelephoneCam(raw: string): string {
   const d = raw.replace(/\D/g, "");
   if (d.startsWith("237")) return d;
@@ -12,9 +13,19 @@ function formaterTelephoneCam(raw: string): string {
   return d;
 }
 
-type InfoCommande = { montant: number };
-
 export function BoutonPaiementFlottant() {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted) return null;
+
+  return <BoutonPaiementFlottantClient />;
+}
+
+function BoutonPaiementFlottantClient() {
   const pathname = usePathname();
   const [ouvert, setOuvert] = useState(false);
   const [reference, setReference] = useState("");
@@ -25,12 +36,14 @@ export function BoutonPaiementFlottant() {
   const [verification, setVerification] = useState(false);
   const [chargement, setChargement] = useState(false);
 
-  const masquer =
-    pathname?.startsWith("/admin") || pathname?.startsWith("/connexion-admin");
-
   useEffect(() => {
     setOuvert(false);
   }, [pathname]);
+
+  const masquer =
+    pathname?.startsWith("/admin") ||
+    pathname?.startsWith("/connexion-admin") ||
+    pathname?.startsWith("/negocier");
 
   async function verifierReference(ref: string) {
     setVerification(true);
@@ -58,16 +71,7 @@ export function BoutonPaiementFlottant() {
     }
     setChargement(true);
     setErreur("");
-
     try {
-      // Formater le numéro : retirer espaces et +, ajouter 237 si nécessaire
-      let telFormate = telephone.replace(/[\s+]/g, "");
-      if (telFormate.startsWith("0")) {
-        telFormate = "237" + telFormate.substring(1);
-      } else if (!telFormate.startsWith("237")) {
-        telFormate = "237" + telFormate;
-      }
-
       const res = await fetch("/api/paiement/initier", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -78,21 +82,22 @@ export function BoutonPaiementFlottant() {
         }),
       });
       const data = await res.json();
-if (!res.ok || !data.payment_url) {
-  console.error("Erreur paiement:", data);
-  const msgDetail =
-    data.details?.details?.errors
-      ? Object.entries(data.details.details.errors)
-          .map(([k, v]: any) => `${k}: ${Array.isArray(v) ? v.join(", ") : v}`)
-          .join(" · ")
-      : data.details?.details?.message ?? data.error ?? "Erreur inconnue";
-  setErreur(msgDetail);
-  setChargement(false);
-  return;
-}
+      if (!res.ok || !data.payment_url) {
+        const msgDetail =
+          data.details?.details?.errors
+            ? Object.entries(data.details.details.errors)
+                .map(
+                  ([k, v]: any) =>
+                    `${k}: ${Array.isArray(v) ? v.join(", ") : v}`,
+                )
+                .join(" · ")
+            : data.details?.details?.message ?? data.error ?? "Erreur inconnue";
+        setErreur(msgDetail);
+        setChargement(false);
+        return;
+      }
       window.location.href = data.payment_url;
-    } 
-    catch {
+    } catch {
       setErreur("Erreur réseau");
       setChargement(false);
     }
@@ -102,8 +107,8 @@ if (!res.ok || !data.payment_url) {
 
   return (
     <>
-      {/* ===== Bouton flottant 💳 ===== */}
       <button
+        suppressHydrationWarning={true}    
         type="button"
         onClick={() => setOuvert(true)}
         aria-label="Payer une commande"
@@ -125,9 +130,9 @@ if (!res.ok || !data.payment_url) {
         </svg>
       </button>
 
-      {/* ===== Fenêtre de paiement (overlay) ===== */}
       {ouvert && (
         <div
+          suppressHydrationWarning={true}       
           className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center sm:p-4"
           onClick={() => setOuvert(false)}
         >
@@ -165,11 +170,8 @@ if (!res.ok || !data.payment_url) {
             </div>
 
             <div className="space-y-4">
-              {/* Référence commande */}
               <div className="space-y-1.5">
-                <label className="text-sm font-medium">
-                  Référence de la commande
-                </label>
+                <label className="text-sm font-medium">N° de la commande</label>
                 <div className="flex gap-2">
                   <input
                     value={reference}
@@ -177,13 +179,13 @@ if (!res.ok || !data.payment_url) {
                       setReference(e.target.value.toUpperCase());
                       setInfo(null);
                     }}
-                    placeholder="Ex. A1B2C3"
-                    maxLength={8}
+                    placeholder="Le N° affiché en back-office"
+                    maxLength={20}
                     className="w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm uppercase tracking-widest focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
                   />
                   <button
                     type="button"
-                    disabled={verification || reference.trim().length < 4}
+                    disabled={verification || reference.trim().length < 2}
                     onClick={() => verifierReference(reference)}
                     className="shrink-0 rounded-lg bg-muted px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-50"
                   >
@@ -192,7 +194,6 @@ if (!res.ok || !data.payment_url) {
                 </div>
               </div>
 
-              {/* Montant verrouillé */}
               {info && (
                 <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/5 px-4 py-3">
                   <span className="text-sm text-muted-foreground">
@@ -204,7 +205,6 @@ if (!res.ok || !data.payment_url) {
                 </div>
               )}
 
-              {/* Nom du déposeur */}
               <div className="space-y-1.5">
                 <label className="text-sm font-medium">Nom du déposeur</label>
                 <input
@@ -215,7 +215,6 @@ if (!res.ok || !data.payment_url) {
                 />
               </div>
 
-              {/* Téléphone Mobile Money */}
               <div className="space-y-1.5">
                 <label className="text-sm font-medium">
                   Téléphone Mobile Money
@@ -236,10 +235,11 @@ if (!res.ok || !data.payment_url) {
                 </p>
               </div>
 
-              {/* Bouton Payer */}
               <button
                 type="button"
-                disabled={!info || !nom.trim() || !telephone.trim() || chargement}
+                disabled={
+                  !info || !nom.trim() || !telephone.trim() || chargement
+                }
                 onClick={payer}
                 className="w-full rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-700 py-3 text-sm font-semibold text-white shadow-md shadow-emerald-600/20 transition-all duration-300 hover:shadow-lg hover:shadow-emerald-500/30 hover:brightness-110 active:scale-[0.98] disabled:opacity-50 disabled:hover:brightness-100"
               >

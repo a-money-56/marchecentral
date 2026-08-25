@@ -4,11 +4,13 @@ import { createSupabaseAdmin } from "@/lib/supabase/admin";
 export async function POST(req: Request) {
   try {
     const { reference, nom, telephone } = await req.json();
-    const ref = String(reference ?? "").trim().toLowerCase();
+    const refNorm = String(reference ?? "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, "");
     const nomComplet = String(nom ?? "").trim();
     const tel = String(telephone ?? "").replace(/[^\d+]/g, "");
 
-    if (ref.length < 4 || !nomComplet || !tel) {
+    if (refNorm.length < 2 || !nomComplet || !tel) {
       return NextResponse.json(
         { error: "Référence, nom et téléphone requis" },
         { status: 400 },
@@ -20,11 +22,21 @@ export async function POST(req: Request) {
     // 1. Retrouver la commande par référence
     const { data: demandes } = await admin
       .from("demandes")
-      .select("id, annonces(nom_produit, prix_vente)");
+      .select("id, numero_affichage, annonces(nom_produit, prix_vente)");
 
-    const correspondances = (demandes ?? []).filter((d: any) =>
-      (d.id as string).toLowerCase().startsWith(ref),
-    );
+    const correspondances = (demandes ?? []).filter((d: any) => {
+      const idNorm = (d.id as string)
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, "");
+      const numNorm = String(d.numero_affichage ?? "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, "");
+      return (
+        idNorm.startsWith(refNorm) ||
+        (numNorm.length > 0 && numNorm.endsWith(refNorm))
+      );
+    });
+
     if (correspondances.length !== 1) {
       return NextResponse.json(
         { error: "Référence introuvable" },
@@ -78,7 +90,7 @@ export async function POST(req: Request) {
         body: JSON.stringify({
           amount: montant,
           demande_id: demande.id,
-          description: `Commande ${ref.toUpperCase()} — Marché Central`,
+        description: `Commande ${String(reference ?? "").trim().toUpperCase()} — Marché Central`,
           client_phone_number: tel,
           client_first_name: prenom,
           client_last_name: nomFamille,

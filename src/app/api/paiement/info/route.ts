@@ -1,13 +1,17 @@
 import { NextResponse } from "next/server";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 
+function normaliser(s: string) {
+  return s.toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
-  const ref = (searchParams.get("ref") ?? "").trim().toLowerCase();
+  const refNorm = normaliser(searchParams.get("ref") ?? "");
 
-  if (ref.length < 4) {
+  if (refNorm.length < 2) {
     return NextResponse.json(
-      { error: "Référence trop courte (4 caractères min.)" },
+      { error: "Référence trop courte (2 caractères min.)" },
       { status: 400 },
     );
   }
@@ -15,15 +19,20 @@ export async function GET(req: Request) {
   const admin = createSupabaseAdmin();
   const { data: demandes, error } = await admin
     .from("demandes")
-    .select("id, annonces(prix_vente)");
+    .select("id, numero_affichage, annonces(prix_vente)");
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
-  const correspondances = (demandes ?? []).filter((d: any) =>
-    (d.id as string).toLowerCase().startsWith(ref),
-  );
+  const correspondances = (demandes ?? []).filter((d: any) => {
+    const idNorm = normaliser(String(d.id ?? ""));
+    const numNorm = normaliser(String(d.numero_affichage ?? ""));
+    return (
+      idNorm.startsWith(refNorm) ||
+      (numNorm.length > 0 && numNorm.endsWith(refNorm))
+    );
+  });
 
   if (correspondances.length === 0) {
     return NextResponse.json(

@@ -207,7 +207,12 @@ export default async function AdminDemandesPage({ searchParams }: Props) {
                       className="block rounded-xl border border-border bg-card p-4 shadow-sm transition-all hover:shadow-md"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold">{d.numero_affichage}</span>
+                        <span className="font-semibold">
+                          {d.numero_affichage}{" "}
+                          <span className="text-xs" title="Référence à dicter pour le paiement">
+                            💳
+                          </span>
+                        </span>
                         <BadgeStatut statut={d.statut} />
                       </div>
                       <p className="mt-2 text-sm font-medium">
@@ -256,7 +261,12 @@ export default async function AdminDemandesPage({ searchParams }: Props) {
                       return (
                         <TableRow key={d.id}>
                           <TableCell className="font-medium">
-                            {d.numero_affichage}
+                            <span
+                              title="Référence à dicter pour le paiement 💳"
+                              className="cursor-help"
+                            >
+                              {d.numero_affichage} 💳
+                            </span>
                           </TableCell>
                           <TableCell>
                             {new Date(d.date_creation).toLocaleString("fr-FR", {
