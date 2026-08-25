@@ -1,4 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
+import { createServerClient } from "@supabase/ssr";
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { adminAuth } from "@/lib/firebase-admin";
 
@@ -14,6 +16,8 @@ const supabaseAdmin = createClient(
 );
 
 export async function POST(req: Request) {
+  const cookieStore = await cookies();
+
   try {
     const { idToken, phone } = await req.json();
 
@@ -24,7 +28,7 @@ export async function POST(req: Request) {
       );
     }
 
-    // Vérifier le token Firebase
+    // 1. Vérifier le token Firebase
     let decodedToken;
     try {
       decodedToken = await adminAuth.verifyIdToken(idToken);
@@ -48,7 +52,7 @@ export async function POST(req: Request) {
       );
     }
 
-    // Chercher si l'utilisateur existe dans notre table utilisateurs
+    // 2. Chercher si l'utilisateur existe dans notre table utilisateurs
     const { data: existingUser, error: searchError } = await supabaseAdmin
       .from("utilisateurs")
       .select("id")
@@ -66,11 +70,9 @@ export async function POST(req: Request) {
     let userId: string;
 
     if (existingUser) {
-      // Utilisateur existe → utiliser son ID
       userId = existingUser.id;
       console.log("[verify-firebase] Utilisateur existant:", userId);
     } else {
-      // Nouvel utilisateur → créer directement dans utilisateurs avec UUID auto-généré
       const { data: newUser, error: insertError } = await supabaseAdmin
         .from("utilisateurs")
         .insert({
@@ -94,13 +96,73 @@ export async function POST(req: Request) {
       console.log("[verify-firebase] Nouvel utilisateur créé:", userId);
     }
 
-    // Mettre à jour la dernière connexion
+    // 3. Mettre à jour la dernière connexion
     await supabaseAdmin
       .from("utilisateurs")
       .update({ derniere_connexion: new Date().toISOString() })
       .eq("id", userId);
 
-    return NextResponse.json({ userId });
+    // 4. === CRÉER LA SESSION SUPABASE AUTH ===
+    // Mot de passe déterministe (jamais utilisé réellement par l'utilisateur)
+    const password = `firebase_${userId}_${phone.slice(-4)}`;
+
+    // Créer la réponse AVANT pour pouvoir y attacher les cookies
+    const response = NextResponse.json({ userId });
+
+    // Client SSR capable d'écrire les cookies de session
+    const supabase = createServerClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      {
+        cookies: {
+          getAll() {
+            return cookieStore.getAll();
+          },
+          setAll(cookiesToSet) {
+            cookiesToSet.forEach(({ name, value, options }) => {
+              cookieStore.set(name, value, options);
+              response.cookies.set(name, value, options);
+            });
+          },
+        },
+      }
+    );
+
+    // Essayer de se connecter d'abord (utilisateur auth.users peut déjà exister)
+    let { error: signInError } = await supabase.auth.signInWithPassword({
+      phone,
+      password,
+    });
+
+    if (signInError) {
+      // L'utilisateur n'existe pas dans auth.users → le créer via admin
+      console.log("[verify-firebase] signIn échoué, création auth.users:", signInError.message);
+
+      const { error: createError } = await supabaseAdmin.auth.admin.createUser({
+        phone,
+        password,
+        phone_confirm: true,
+      });
+
+      if (createError) {
+        // Peut-être déjà existant d'une session précédente, on continue
+        console.log("[verify-firebase] createUser (info):", createError.message);
+      }
+
+      // Re-essayer signIn
+      const retry = await supabase.auth.signInWithPassword({ phone, password });
+      signInError = retry.error;
+    }
+
+    if (signInError) {
+      console.error("[verify-firebase] Impossible de créer session:", signInError);
+      // On renvoie quand même le userId — l'utilisateur est créé dans utilisateurs
+      // mais sans session Supabase, la redirection échouera
+      return response;
+    }
+
+    console.log("[verify-firebase] Session Supabase Auth créée avec succès");
+    return response;
   } catch (error) {
     console.error("[verify-firebase] Erreur inattendue:", error);
     return NextResponse.json(
