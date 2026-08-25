@@ -69,6 +69,41 @@ export async function lireMessages(conversationId: string): Promise<MessageRow[]
   return (data ?? []) as MessageRow[];
 }
 
+// Contexte de relance pour le LLM : ton humain, jamais robotique.
+// Chaque état a sa mission précise.
+function genererContexteRelance(etat: Etat): string {
+  switch (etat) {
+    case "attente_numero":
+      return (
+        "Le client n'a pas encore donné de numéro de téléphone valide, ou pose une question à ce sujet. " +
+        "Réponds d'abord à sa question si besoin (ex. : Orange ET MTN fonctionnent tous les deux). " +
+        "Puis redemande son numéro de façon naturelle et chaleureuse, en expliquant que ce numéro sert à créer " +
+        "son dossier et qu'un collègue le rappelle dans les 10 minutes maximum. " +
+        "Ne dis JAMAIS 'je n'ai pas réussi à détecter' ou 'numéro invalide' : reste humaine et rassurante."
+      );
+    case "attente_localisation":
+      return (
+        "Le client n'a pas encore précisé sa ville ou son quartier. Redemande naturellement où il se trouve " +
+        "(ex. Douala, Yaoundé...), pour organiser la livraison ou le retrait."
+      );
+    case "attente_delai":
+      return (
+        "Le client n'a pas encore précisé pour quand il veut le matériel. Redemande naturellement " +
+        "(urgent, cette semaine, ce mois...). S'il hésite, propose de confirmer ce détail par téléphone."
+      );
+    case "attente_livraison":
+      return (
+        "Le client n'a pas encore choisi entre livraison et retrait en boutique. Redemande naturellement sa préférence."
+      );
+    case "attente_quantite":
+      return (
+        "Le client n'a pas encore précisé la quantité souhaitée. Redemande naturellement combien il lui en faut."
+      );
+    default:
+      return "";
+  }
+}
+
 async function genererRecapitulatif(
   conv: ConversationRow,
   donnees: DonneesCollectees,
@@ -76,18 +111,24 @@ async function genererRecapitulatif(
 ): Promise<string> {
   const quantite = donnees.quantite ?? conv.quantite ?? 1;
   const nom = donnees.nom ?? conv.nom_entreprise_client ?? "client";
-  const loc = donnees.localisation ?? conv.localisation ?? "non précisée";
-  const delai = donnees.delai ?? conv.delai_souhaite ?? "non précisé";
+  const loc = donnees.localisation ?? conv.localisation;
+  const delai = donnees.delai ?? conv.delai_souhaite;
   const livraison = donnees.livraison ?? conv.souhaite_livraison ?? true;
-  
+
   const total = annonce.prixVente * quantite;
-  
+
+  const details = [
+    `${quantite} × ${annonce.nomProduit}`,
+    livraison ? (loc ? `livré à ${loc}` : "livraison à confirmer") : "à récupérer en boutique",
+    delai ? `pour ${delai}` : "délai à confirmer",
+    `au nom de ${nom}`,
+  ].join(", ");
+
   return (
-    `Parfait, je récapitule : ${quantite} × ${annonce.nomProduit}, ` +
-    `${livraison ? `livré à ${loc}` : `à récupérer`}, pour ${delai}, ` +
-    `au nom de ${nom}. Total : ${total.toLocaleString("fr-FR")} FCFA. ` +
-    `Votre demande est validée ! Un collègue vous recontacte très vite au numéro indiqué ` +
-    `pour confirmer et vous envoyer le lien de paiement. Merci de votre confiance !`
+    `Parfait, je récapitule : ${details}. ` +
+    `Total : ${total.toLocaleString("fr-FR")} FCFA. ` +
+    `Votre demande est bien créée chez nous ! Un collègue vous rappelle dans les 10 minutes maximum ` +
+    `au numéro indiqué pour confirmer le tout. Merci de votre confiance !`
   );
 }
 
@@ -250,19 +291,51 @@ export async function traiterMessageClient(
   const nbClient = historique.filter((m) => m.role === "client").length;
   const recentrage = convo.etat === "attente_accord_prix" && nbClient >= 3;
 
-  const t = transition(convo.etat, intent, texte, convo.nb_refus, recentrage);
+  let t = transition(convo.etat, intent, texte, convo.nb_refus, recentrage);
 
+  // Si la quantité a déjà été donnée plus tôt (ex. dans l'acceptation),
+  // on saute l'étape quantité et on passe directement à la clôture.
+  if (t.nextEtat === "attente_quantite" && !t.donnees?.quantite && convo.quantite) {
+    t = { nextEtat: "terminee", reponse: null, action: "creer_demande" };
+  }
+
+  // GARDE-FOU PRIORITAIRE : ne jamais créer une demande sans numéro, nom
+  // et localisation. Si une info manque, on redirige vers l'état correspondant.
+  if (t.action === "creer_demande") {
+    const numeroFinal = t.donnees?.numero ?? convo.numero_client;
+    const nomFinal = t.donnees?.nom ?? convo.nom_entreprise_client;
+    const locFinal = t.donnees?.localisation ?? convo.localisation;
+    if (!numeroFinal || !nomFinal || !locFinal) {
+      const etatManquant: Etat = !numeroFinal
+        ? "attente_numero"
+        : !nomFinal
+          ? "attente_nom"
+          : "attente_localisation";
+      t = { nextEtat: etatManquant, reponse: null };
+    }
+  }
+
+  // Génération de la réponse
   let reponse = t.reponse;
   if (reponse === null && t.action === "creer_demande") {
     const donnees: DonneesCollectees = { ...(t.donnees ?? {}) };
     reponse = await genererRecapitulatif(convo, donnees, info);
   } else if (reponse === null) {
-    const horsScript = intent === "accept" ? "question" : intent;
+    // Relance humaine via LLM, avec le contexte de l'état courant
+    const contexte =
+      convo.etat === "attente_accord_prix"
+        ? ""
+        : genererContexteRelance(t.nextEtat);
+    const horsScript: "refuse" | "negocier" | "question" =
+      convo.etat === "attente_accord_prix"
+        ? (intent === "accept" ? "question" : (intent as "refuse" | "negocier" | "question"))
+        : "question";
     reponse = await reponseHorsScript(
-      horsScript as "refuse" | "negocier" | "question",
+      horsScript,
       texte,
       info,
       convo.prenom_agente ?? "l'assistante",
+      contexte,
     );
   }
 
@@ -308,7 +381,16 @@ export async function traiterMessageClient(
     }
   }
 
-  await admin.from("conversations").update(update).eq("id", conversationId);
+  const { error: updateError } = await admin
+    .from("conversations")
+    .update(update)
+    .eq("id", conversationId);
+  if (updateError) {
+    console.error(
+      "[agent-negociation] Erreur update conversation:",
+      updateError.message,
+    );
+  }
   await admin
     .from("messages")
     .insert({ conversation_id: conversationId, role: "agent", contenu: reponse });

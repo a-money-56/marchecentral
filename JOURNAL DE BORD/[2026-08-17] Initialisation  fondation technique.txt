@@ -1755,3 +1755,64 @@ sur toutes les pages publiques et l'espace vendeur.
 - Aperçu en direct du numéro formaté avant envoi
 - Service Worker version v2 : à incrémenter à chaque déploiement
 - PwaRegister ne s'enregistre plus en dev (évite bugs d'hydratation)
+
+
+
+
+
+
+
+## [2026-08-25] — Agent IA humanisé avec persona féminin et collecte enrichie ✅
+
+**Fonctionnalité ajoutée** : refonte complète de l'agent de négociation pour un ton plus humain et professionnel.
+
+**Changements majeurs** :
+
+### 1. Persona féminin avec 40 prénoms
+- Liste de 40 prénoms féminins modernes (français + africains)
+- Prénom choisi de façon déterministe par conversation (même conversation = même prénom)
+- L'agente se présente : "Je suis [Prénom] de Marché Central"
+- Prénom affiché au-dessus de chaque message dans le chat
+
+### 2. Collecte enrichie (6 champs au lieu de 2)
+Ancien flux : prix → numéro → nom
+Nouveau flux : prix → quantité → localisation → délai → livraison → numéro → nom
+
+Nouveaux champs collectés :
+- `quantite` : nombre de pièces (extraction intelligente : "5", "cinq", "5 pièces")
+- `localisation` : ville/quartier (détection automatique : Douala, Yaoundé, Bépanda, etc.)
+- `delai_souhaite` : urgence (urgent, aujourd'hui, cette semaine, etc.)
+- `souhaite_livraison` : true si livraison, false si retrait en boutique
+
+### 3. Ton et style
+- Français international neutre avec expressions camerounaises légères
+- Réponses courtes (2-3 phrases max)
+- Prise de décision proactive : si le client donne plusieurs infos d'un coup, l'agente les valide toutes
+- Récapitulatif final complet avec total calculé
+
+### 4. Migration SQL
+Nouvelles colonnes ajoutées :
+- `conversations.prenom_agente` (TEXT)
+- `demandes.quantite` (INTEGER, default 1)
+- `demandes.localisation` (TEXT)
+- `demandes.delai_souhaite` (TEXT)
+- `demandes.souhaite_livraison` (BOOLEAN, default true)
+
+### 5. Architecture technique
+- `src/lib/agent/prenoms.ts` : liste des 40 prénoms + fonction de choix déterministe
+- `state-machine.ts` : 4 nouveaux états + extracteurs intelligents (quantité, localisation, délai)
+- `service.ts` : accumulation des données + génération du récapitulatif
+- `llm.ts` : prompt système avec persona + prénom dans les réponses hors-script
+- `chat.tsx` : affichage du prénom de l'agente
+
+**Impact sur l'existant** :
+- ✅ Routes API inchangées (compatibilité totale)
+- ✅ Structure de base de données étendue (additive, zéro casse)
+- ✅ Flux de paiement CinetPay inchangé
+- ✅ Back-office affiche automatiquement les nouveaux champs
+
+**Tests validés** :
+- Build local sans erreur
+- Conversation complète avec tous les nouveaux champs
+- Récapitulatif final avec total calculé
+- Affichage du prénom dans le chat

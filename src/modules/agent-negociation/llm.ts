@@ -121,22 +121,41 @@ export async function reponseHorsScript(
   messageClient: string,
   annonce: InfoAnnoncePublique,
   prenom: string = "l'assistante",
+  contexte: string = "",
 ): Promise<string> {
   const texte = anonymiserPourLlm(messageClient);
-  const systeme = `Tu es ${prenom}, assistante commerciale chez Marché Central. ` +
+  const mission = contexte
+    ? `MISSION ACTUELLE : ${contexte}`
+    : `Ton objectif est d'amener le client à se prononcer sur le prix. ` +
+      `Termine TOUJOURS par une question qui relance vers la décision, par exemple : ` +
+      `"Le prix de ${annonce.prixVente.toLocaleString("fr-FR")} FCFA vous convient-il ?"`;
+
+  const systeme =
+    `Tu es ${prenom}, assistante commerciale chez Marché Central (Cameroun). ` +
     `Infos produit : ${annonce.nomProduit}${annonce.marque ? `, marque ${annonce.marque}` : ""}, ` +
     `catégorie ${annonce.categorie}, prix public ${annonce.prixVente.toLocaleString("fr-FR")} FCFA` +
     `${annonce.description ? `, description : ${annonce.description}` : ""}. ` +
-    `Règles : réponse courte (2-3 phrases max), français naturel et chaleureux. ` +
-    `Tu ne demandes JAMAIS de données personnelles. ` +
-    `Tu ne promets JAMAIS de remise garantie : tu peux dire que tu vérifies auprès du vendeur.`;
-  
+    `Règles : réponse courte (2-3 phrases max), français naturel et chaleureux, ton d'une vraie conseillère. ` +
+    `Tu ne promets JAMAIS de remise garantie : tu peux dire que tu vérifies auprès du vendeur. ` +
+    `INTERDICTION ABSOLUE : tu ne conclus JAMAIS la conversation (jamais "votre demande est enregistrée/validée", ` +
+    `"au revoir", "bonne journée" ou toute formule de fin). ` +
+    `${mission}`;
+
   const brut = await generer(systeme, `Intention : ${intent}. Message : "${texte}"`, false);
   if (brut) return brut.trim();
 
-  // Repli déterministe
+  // Repli déterministe si Groq + Gemini échouent : le flux ne casse jamais
   if (intent === "question") {
-    return `Bonne question. Notre équipe vous précisera ce point lors de l'appel de confirmation. En attendant, le prix public est de ${annonce.prixVente.toLocaleString("fr-FR")} FCFA — cela vous convient ?`;
+    return (
+      `Bonne question. Notre équipe vous précisera ce point lors de l'appel de ` +
+      `confirmation. En attendant, le prix public affiché est de ` +
+      `${annonce.prixVente.toLocaleString("fr-FR")} FCFA — cela vous convient-il ?`
+    );
   }
-  return `Je comprends. Le prix de ${annonce.prixVente.toLocaleString("fr-FR")} FCFA est confirmé ; un agent Marché Central pourra discuter des conditions avec vous lors de l'appel. Cela vous convient-il ?`;
+  return (
+    `Je comprends votre position. Le prix affiché de ` +
+    `${annonce.prixVente.toLocaleString("fr-FR")} FCFA est confirmé ; un agent Marché Central ` +
+    `pourra discuter des conditions avec vous lors de l'appel, notamment pour les ` +
+    `gros volumes. Cela vous convient-il ?`
+  );
 }

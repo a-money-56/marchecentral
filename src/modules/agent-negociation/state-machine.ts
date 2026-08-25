@@ -1,14 +1,18 @@
 // State machine déterministe de l'agent de négociation — spec §12 couche 1.
 // Aucun appel LLM ici, aucun traitement de données personnelles.
+//
+// Ordre de collecte (priorité historique) :
+// accord prix → NUMÉRO → NOM → LOCALISATION → délai → livraison → quantité → clôture.
+// reponse === null signifie : le service génère la réponse via LLM (relance humaine).
 
 export type Etat =
   | "attente_accord_prix"
-  | "attente_quantite"
   | "attente_numero"
   | "attente_nom"
   | "attente_localisation"
   | "attente_delai"
   | "attente_livraison"
+  | "attente_quantite"
   | "terminee"
   | "abandonnee";
 
@@ -37,13 +41,14 @@ export function messageInitial(ctx: ContexteAnnonce): string {
   );
 }
 
+// Recentrage "client prioritaire" : on propose de créer le dossier
+// et de rappeler sous 10 minutes, pour débloquer la conversation.
 export function messageRecentrage(): string {
   return (
     `Je vous comprends parfaitement, et votre demande est ma priorité. ` +
-    `Voici ce que je fais : je transmets immédiatement votre dossier à notre équipe ` +
-    `pour vérifier si un meilleur prix peut vous être accordé, et je reviens vers ` +
-    `vous dans les plus brefs délais. Pour cela, j'ai besoin de votre numéro de ` +
-    `téléphone afin de vous recontacter en priorité.`
+    `Voici ce que je vous propose : laissez-moi simplement votre numéro de téléphone, ` +
+    `je crée votre dossier chez nous et un collègue vous rappelle dans les 10 minutes ` +
+    `maximum pour vous proposer la meilleure offre possible.`
   );
 }
 
@@ -55,10 +60,8 @@ export function extraireTelephone(texte: string): string | null {
 
 export function extraireQuantite(texte: string): number | null {
   const t = texte.toLowerCase();
-  // Chercher un nombre suivi ou précédé de mots-clés
   const m = t.match(/(\d+)\s*(pi[èe]ce|unit[ée]|exemplaire|carton|lot|m[èe]tre|m\b)?/);
   if (m) return parseInt(m[1], 10);
-  // Mots français pour petits nombres
   const mots: Record<string, number> = {
     "un": 1, "une": 1, "deux": 2, "trois": 3, "quatre": 4, "cinq": 5,
     "six": 6, "sept": 7, "huit": 8, "neuf": 9, "dix": 10,
@@ -79,7 +82,6 @@ export function extraireLocalisation(texte: string): string | null {
   for (const ville of villes) {
     if (t.includes(ville)) return ville.charAt(0).toUpperCase() + ville.slice(1);
   }
-  // Chercher un quartier connu de Douala/Yaoundé
   const quartiers = [
     "akwa", "bonanjo", "bonaberi", "deido", "bali", "bepanda", "nkol-bisson",
     "bastos", "mvan", "elig-essono", "mendong", "biyem-assi", "etoudi",
@@ -103,16 +105,16 @@ export function extraireDelai(texte: string): string | null {
 
 export function classerDeterministe(texte: string): Intent | null {
   const t = texte.toLowerCase();
-  const accept = /\b(oui|ok|d'accord|daccord|parfait|ça va|ca va|accord|conviens|je prends|bien|super|excellent)\b/.test(t);
+  const accept = /\b(oui|ok|d'accord|daccord|parfait|ça va|ca va|accord|conviens|je prends|bien|super)\b/.test(t);
   const refuse = /\b(non|trop cher|cher|chère|pas daccord|pas d'accord|refuse|impossible|non merci)\b/.test(t);
   if (accept && !refuse) return "accept";
   if (refuse && !accept) return "refuse";
-  return null;
+  return null; // ambigu → LLM
 }
 
 export type Transition = {
   nextEtat: Etat;
-  reponse: string | null;
+  reponse: string | null; // null = le service génère via LLM (relance humaine)
   action?: "creer_demande";
   donnees?: DonneesCollectees;
 };
@@ -127,18 +129,13 @@ export function transition(
   switch (etat) {
     case "attente_accord_prix": {
       if (intent === "accept") {
-        // Essayer d'extraire plusieurs infos d'un coup
+        // Le client donne peut-être déjà la quantité dans son acceptation
         const quantite = extraireQuantite(messageClient);
-        if (quantite && quantite > 0) {
-          return {
-            nextEtat: "attente_localisation",
-            reponse: `Parfait, je note ${quantite} pièce(s). Et pour la livraison, ce serait sur quelle ville ?`,
-            donnees: { quantite },
-          };
-        }
         return {
-          nextEtat: "attente_quantite",
-          reponse: "Super ! Vous en auriez besoin de combien ? Une pièce, ou plusieurs pour un chantier ?",
+          nextEtat: "attente_numero",
+          reponse:
+            "Super ! Pour que je puisse vous recontacter rapidement, c'est quoi votre numéro de téléphone ?",
+          donnees: quantite ? { quantite } : undefined,
         };
       }
       if (intent === "refuse") {
@@ -151,24 +148,43 @@ export function transition(
         }
         return { nextEtat: "attente_accord_prix", reponse: null };
       }
+      // Après 3 messages sans décision : recentrage prioritaire
       if (recentrage) {
         return { nextEtat: "attente_numero", reponse: messageRecentrage() };
       }
       return { nextEtat: "attente_accord_prix", reponse: null };
     }
 
-    case "attente_quantite": {
-      const quantite = extraireQuantite(messageClient);
-      if (quantite && quantite > 0) {
+    case "attente_numero": {
+      const tel = extraireTelephone(messageClient);
+      if (tel) {
         return {
-          nextEtat: "attente_localisation",
-          reponse: `Noté, ${quantite} pièce(s). Et pour la livraison, ce serait sur quelle ville ?`,
-          donnees: { quantite },
+          nextEtat: "attente_nom",
+          reponse:
+            "Parfait, c'est noté ! Et je peux avoir votre nom, ou celui de votre entreprise ?",
+          donnees: { numero: tel },
         };
       }
+      // Réponse hors script (ex. "lequel orange ou mtn ?") → LLM
+      return { nextEtat: "attente_numero", reponse: null };
+    }
+
+    case "attente_nom": {
+      const nom = messageClient.trim();
+      if (nom.length >= 2) {
+        return {
+          nextEtat: "attente_localisation",
+          reponse:
+            "Enchantée ! Vous êtes situé dans quelle ville, pour organiser la suite ?",
+          donnees: { nom },
+        };
+      }
+      // Message déterministe chaleureux (le nom est une donnée
+      // personnelle : jamais envoyée au LLM, conformément à la spec §15)
       return {
-        nextEtat: "attente_quantite",
-        reponse: "Je n'ai pas saisi la quantité. Combien de pièces vous faudrait-il ?",
+        nextEtat: "attente_nom",
+        reponse:
+          "Pardon, je n'ai pas bien saisi. Vous pouvez me redonner votre nom, ou celui de votre entreprise ?",
       };
     }
 
@@ -177,14 +193,11 @@ export function transition(
       if (loc) {
         return {
           nextEtat: "attente_delai",
-          reponse: `D'accord, ${loc}. Et vous en auriez besoin pour quand exactement ? C'est urgent ou vous avez un peu de marge ?`,
+          reponse: `Très bien, ${loc} ! Et vous en auriez besoin pour quand exactement ?`,
           donnees: { localisation: loc },
         };
       }
-      return {
-        nextEtat: "attente_localisation",
-        reponse: "Je n'ai pas bien compris la ville. Vous êtes sur Douala, Yaoundé, ou ailleurs ?",
-      };
+      return { nextEtat: "attente_localisation", reponse: null };
     }
 
     case "attente_delai": {
@@ -192,66 +205,40 @@ export function transition(
       if (delai) {
         return {
           nextEtat: "attente_livraison",
-          reponse: "Compris. Dernière question : vous préférez qu'on vous livre, ou vous passez récupérer en boutique ?",
+          reponse:
+            "C'est noté ! Vous préférez être livré, ou passer récupérer en boutique ?",
           donnees: { delai },
         };
       }
-      return {
-        nextEtat: "attente_delai",
-        reponse: "Pourriez-vous préciser le délai ? Urgent, cette semaine, ou dans le mois ?",
-      };
+      return { nextEtat: "attente_delai", reponse: null };
     }
 
     case "attente_livraison": {
       const t = messageClient.toLowerCase();
       const livraison = /\b(livr[ée]e?|livraison|amenez|apportez|envoyez)\b/.test(t);
       const recuperation = /\b(r[ée]cup[ée]r[ée]?|passer|viens|venir|boutique|magasin|retrait)\b/.test(t);
-      
       if (livraison || recuperation) {
-        const souhaiteLivraison = livraison && !recuperation;
+        const dejaQuantite = false; // le service gère le saut si quantité déjà connue
         return {
-          nextEtat: "attente_numero",
-          reponse: souhaiteLivraison
-            ? "Parfait, on s'occupe de la livraison. Je peux avoir votre numéro de téléphone pour vous joindre ?"
-            : "D'accord, vous passerez récupérer. Un numéro de téléphone pour vous prévenir quand ce sera prêt ?",
-          donnees: { livraison: souhaiteLivraison },
+          nextEtat: "attente_quantite",
+          reponse: "Parfait ! Il vous en faut combien ?",
+          donnees: { livraison: livraison && !recuperation },
         };
       }
-      return {
-        nextEtat: "attente_livraison",
-        reponse: "Je n'ai pas compris : livraison ou retrait en boutique ?",
-      };
+      return { nextEtat: "attente_livraison", reponse: null };
     }
 
-    case "attente_numero": {
-      const tel = extraireTelephone(messageClient);
-      if (tel) {
-        return {
-          nextEtat: "attente_nom",
-          reponse: "Merci ! Et je peux avoir votre nom ? Prénom et nom, ou le nom de votre entreprise.",
-          donnees: { numero: tel },
-        };
-      }
-      return {
-        nextEtat: "attente_numero",
-        reponse: "Je n'ai pas réussi à détecter un numéro valide. Pouvez-vous me le donner sous la forme 6 90 00 00 00 ?",
-      };
-    }
-
-    case "attente_nom": {
-      const nom = messageClient.trim();
-      if (nom.length >= 2) {
+    case "attente_quantite": {
+      const quantite = extraireQuantite(messageClient);
+      if (quantite && quantite > 0) {
         return {
           nextEtat: "terminee",
-          reponse: null, // Le service génèrera le récapitulatif via LLM
-          donnees: { nom },
+          reponse: null, // le service génère le récapitulatif
+          donnees: { quantite },
           action: "creer_demande",
         };
       }
-      return {
-        nextEtat: "attente_nom",
-        reponse: "Pouvez-vous préciser votre nom ou celui de votre entreprise ?",
-      };
+      return { nextEtat: "attente_quantite", reponse: null };
     }
 
     default:
