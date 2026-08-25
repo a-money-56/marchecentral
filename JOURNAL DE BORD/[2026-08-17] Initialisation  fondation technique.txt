@@ -1816,3 +1816,56 @@ Nouvelles colonnes ajoutées :
 - Conversation complète avec tous les nouveaux champs
 - Récapitulatif final avec total calculé
 - Affichage du prénom dans le chat
+
+
+
+
+
+
+
+## [2026-08-25] — Agente IA humanisée : persona féminin + collecte enrichie ✅
+
+**Fonctionnalité ajoutée** : refonte de l'agent de négociation en assistante
+commerciale humaine, avec collecte complète des informations client.
+
+### Persona féminin (40 prénoms)
+- Liste de 40 prénoms féminins modernes (français + africains : Abiba, Asma,
+  Senga, Mina, Aicha, Awa, Bintou, Emma, Chloé, Salma…)
+- Prénom choisi par hash déterministe de la conversation
+  (même conversation = même prénom, impression d'équipe réelle)
+- Prénom affiché au-dessus de chaque message dans le chat
+- Nouvelle colonne : conversations.prenom_agente
+
+### Nouvel ordre de collecte (priorité historique d'abord)
+accord prix → NUMÉRO → NOM → LOCALISATION → délai → livraison → quantité → clôture
+- Numéro + nom récupérés en premier (comme avant, objectif prioritaire)
+- Puis ville, délai souhaité, mode de livraison, quantité
+- Garde-fou de clôture : la demande n'est JAMAIS créée sans numéro, nom
+  ET localisation (redirection vers l'état manquant sinon)
+
+### Relances humaines via LLM
+- Fin des messages robotiques ("Je n'ai pas réussi à détecter un numéro
+  valide…") : chaque échec d'extraction déclenche une relance LLM
+  contextuelle et chaleureuse
+- L'agente répond aux questions hors script (ex. "lequel orange ou mtn ?"
+  → "Les deux fonctionnent !") sans casser la collecte
+- Interdiction absolue pour le LLM de conclure la conversation prématurément
+- Promesse systématique : "un collègue vous rappelle dans les 10 minutes maximum"
+
+### Nouvelles colonnes
+- conversations : prenom_agente, quantite, localisation, delai_souhaite,
+  souhaite_livraison
+- demandes : quantite, localisation, delai_souhaite, souhaite_livraison
+
+### Correction de bug (boucle infinie)
+- Cause : les 4 colonnes de collecte manquaient sur la table conversations,
+  l'update Supabase échouait en silence et l'état n'avançait plus
+- Migration SQL exécutée + logs d'erreur ajoutés sur l'update conversation
+  (plus jamais d'échec silencieux)
+
+### Tests validés
+- Scénario complet : hésitation prix → recentrage → numéro → nom → ville
+  (Douala) → délai (demain) → livraison → quantité (2) → récapitulatif
+  avec total calculé → demande DMD-2026-0020 créée
+- Réponses humaines sur questions inattendues
+- Aucune boucle, aucune conclusion prématurée
