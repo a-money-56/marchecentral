@@ -33,6 +33,7 @@ export async function POST(req: Request) {
     messages: result.messages,
     statut: result.conversation.statut,
     etat: result.conversation.etat,
+    prenomAgente: result.conversation.prenom_agente,
   });
   if (result.nouveauToken) {
     res.cookies.set("marchecentral_conv_token", result.nouveauToken, {

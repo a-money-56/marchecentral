@@ -33,12 +33,12 @@ export function ChatNegociation({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [demande, setDemande] = useState<{ id: string; numero: string } | null>(null);
+  const [prenomAgente, setPrenomAgente] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
-
-    const isInitializing = useRef(false);
+  const isInitializing = useRef(false);
 
   async function initialiser() {
-    if (isInitializing.current) return; // Empêche les appels concurrents
+    if (isInitializing.current) return;
     isInitializing.current = true;
     setLoading(true);
     setError(null);
@@ -52,6 +52,7 @@ export function ChatNegociation({
       if (res.ok) {
         setConversationId(data.conversationId);
         setMessages(data.messages);
+        setPrenomAgente(data.prenomAgente);
       } else {
         setError(data?.error ?? "Erreur de connexion à l'assistant.");
       }
@@ -63,8 +64,6 @@ export function ChatNegociation({
     }
   }
 
-  // Le composant est monté avec key={annonceId} dans page.tsx :
-  // changer d'annonce = nouveau montage = nouvelle initialisation.
   useEffect(() => {
     initialiser();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -153,9 +152,9 @@ export function ChatNegociation({
                     : "max-w-[80%] rounded-2xl bg-card px-4 py-2 text-sm shadow-sm"
                 }
               >
-                {m.role === "agent" && (
+                {m.role === "agent" && prenomAgente && (
                   <p className="mb-1 text-xs font-semibold text-primary">
-                    Assistant Marché Central
+                    {prenomAgente} — Marché Central
                   </p>
                 )}
                 {m.contenu}

@@ -99,6 +99,8 @@ async function generer(
 const SYSTEME_INTENT = `Tu classifies l'intention d'un client dans une négociation de prix de matériel professionnel.
 Réponds UNIQUEMENT avec un objet JSON : {"intent":"accept"|"refuse"|"negocier"|"question"}`;
 
+export type IntentLLM = "accept" | "refuse" | "negocier" | "question";
+
 export async function classerIntent(
   messageClient: string,
 ): Promise<IntentLLM> {
@@ -114,44 +116,27 @@ export async function classerIntent(
   return "question";
 }
 
-export type IntentLLM = "accept" | "refuse" | "negocier" | "question";
-
-const systemeReponse = (a: InfoAnnoncePublique) =>
-  `Tu es l'assistant Marché Central, négociant pour le compte d'un vendeur partenaire. ` +
-  `Tu n'es JAMAIS le vendeur lui-même et tu ne révèles pas être une IA. ` +
-  `Infos publiques du produit : ${a.nomProduit}${a.marque ? `, marque ${a.marque}` : ""}, ` +
-  `catégorie ${a.categorie}, prix public ${a.prixVente} FCFA` +
-  `${a.description ? `, description : ${a.description}` : ""}. ` +
-  `Règles : réponse courte (3 phrases max), en français, ton professionnel et chaleureux. ` +
-  `Tu ne demandes JAMAIS de données personnelles dans cette réponse. ` +
-  `Tu ne promets JAMAIS de remise garantie : tu peux dire que tu vérifies auprès du vendeur si un meilleur prix est possible et que tu reviens vers le client rapidement. ` +
-  `Ton ton : le client est prioritaire, sa demande sera traitée au plus vite.`;
-
 export async function reponseHorsScript(
   intent: "refuse" | "negocier" | "question",
   messageClient: string,
   annonce: InfoAnnoncePublique,
+  prenom: string = "l'assistante",
 ): Promise<string> {
   const texte = anonymiserPourLlm(messageClient);
-  const brut = await generer(
-    systemeReponse(annonce),
-    `Intention du client : ${intent}. Message : "${texte}"`,
-    false,
-  );
+  const systeme = `Tu es ${prenom}, assistante commerciale chez Marché Central. ` +
+    `Infos produit : ${annonce.nomProduit}${annonce.marque ? `, marque ${annonce.marque}` : ""}, ` +
+    `catégorie ${annonce.categorie}, prix public ${annonce.prixVente.toLocaleString("fr-FR")} FCFA` +
+    `${annonce.description ? `, description : ${annonce.description}` : ""}. ` +
+    `Règles : réponse courte (2-3 phrases max), français naturel et chaleureux. ` +
+    `Tu ne demandes JAMAIS de données personnelles. ` +
+    `Tu ne promets JAMAIS de remise garantie : tu peux dire que tu vérifies auprès du vendeur.`;
+  
+  const brut = await generer(systeme, `Intention : ${intent}. Message : "${texte}"`, false);
   if (brut) return brut.trim();
 
-  // Repli déterministe si Groq + Gemini échouent : le flux ne casse jamais
+  // Repli déterministe
   if (intent === "question") {
-    return (
-      `Bonne question. Notre équipe vous précisera ce point lors de l'appel de ` +
-      `confirmation. En attendant, le prix public affiché est de ` +
-      `${annonce.prixVente.toLocaleString("fr-FR")} FCFA — cela vous convient-il ?`
-    );
+    return `Bonne question. Notre équipe vous précisera ce point lors de l'appel de confirmation. En attendant, le prix public est de ${annonce.prixVente.toLocaleString("fr-FR")} FCFA — cela vous convient ?`;
   }
-  return (
-    `Je comprends votre position. Le prix affiché de ` +
-    `${annonce.prixVente.toLocaleString("fr-FR")} FCFA est confirmé ; un agent Marché Central ` +
-    `pourra discuter des conditions avec vous lors de l'appel, notamment pour les ` +
-    `gros volumes. Cela vous convient-il ?`
-  );
+  return `Je comprends. Le prix de ${annonce.prixVente.toLocaleString("fr-FR")} FCFA est confirmé ; un agent Marché Central pourra discuter des conditions avec vous lors de l'appel. Cela vous convient-il ?`;
 }

@@ -1,10 +1,12 @@
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
+import { choisirPrenom } from "@/lib/agent/prenoms";
 import {
   classerDeterministe,
   messageInitial,
   transition,
   type Etat,
   type Intent,
+  type DonneesCollectees,
 } from "./state-machine";
 import {
   classerIntent,
@@ -33,6 +35,11 @@ type ConversationRow = {
   nom_entreprise_client: string | null;
   nb_refus: number;
   demande_id: string | null;
+  prenom_agente: string | null;
+  quantite: number | null;
+  localisation: string | null;
+  delai_souhaite: string | null;
+  souhaite_livraison: boolean | null;
 };
 
 export type ResultatInit = {
@@ -60,6 +67,28 @@ export async function lireMessages(conversationId: string): Promise<MessageRow[]
     .eq("conversation_id", conversationId)
     .order("created_at", { ascending: true });
   return (data ?? []) as MessageRow[];
+}
+
+async function genererRecapitulatif(
+  conv: ConversationRow,
+  donnees: DonneesCollectees,
+  annonce: InfoAnnoncePublique,
+): Promise<string> {
+  const quantite = donnees.quantite ?? conv.quantite ?? 1;
+  const nom = donnees.nom ?? conv.nom_entreprise_client ?? "client";
+  const loc = donnees.localisation ?? conv.localisation ?? "non précisée";
+  const delai = donnees.delai ?? conv.delai_souhaite ?? "non précisé";
+  const livraison = donnees.livraison ?? conv.souhaite_livraison ?? true;
+  
+  const total = annonce.prixVente * quantite;
+  
+  return (
+    `Parfait, je récapitule : ${quantite} × ${annonce.nomProduit}, ` +
+    `${livraison ? `livré à ${loc}` : `à récupérer`}, pour ${delai}, ` +
+    `au nom de ${nom}. Total : ${total.toLocaleString("fr-FR")} FCFA. ` +
+    `Votre demande est validée ! Un collègue vous recontacte très vite au numéro indiqué ` +
+    `pour confirmer et vous envoyer le lien de paiement. Merci de votre confiance !`
+  );
 }
 
 export async function creerOuReprendreConversation(
@@ -92,7 +121,6 @@ export async function creerOuReprendreConversation(
   }
 
   // Créer une nouvelle conversation
-  // Token d'invité stable : repris du cookie s'il existe, sinon généré une seule fois
   const token = identite.token ?? crypto.randomUUID();
   const { data: conversation, error } = await admin
     .from("conversations")
@@ -106,12 +134,21 @@ export async function creerOuReprendreConversation(
     .single();
   if (error || !conversation) return { error: error?.message ?? "erreur creation" };
 
+  // Choisir un prénom pour cette conversation
+  const prenomAgente = choisirPrenom(conversation.id);
+  await admin
+    .from("conversations")
+    .update({ prenom_agente: prenomAgente })
+    .eq("id", conversation.id);
+  conversation.prenom_agente = prenomAgente;
+
   const annonce = await lireAnnonce(annonceId);
   if (!annonce) return { error: "annonce introuvable" };
 
   const accueil = messageInitial({
     nomProduit: annonce.nom_produit,
     prixVente: annonce.prix_vente,
+    prenomAgente: prenomAgente,
   });
   await admin
     .from("messages")
@@ -216,12 +253,16 @@ export async function traiterMessageClient(
   const t = transition(convo.etat, intent, texte, convo.nb_refus, recentrage);
 
   let reponse = t.reponse;
-  if (reponse === null) {
+  if (reponse === null && t.action === "creer_demande") {
+    const donnees: DonneesCollectees = { ...(t.donnees ?? {}) };
+    reponse = await genererRecapitulatif(convo, donnees, info);
+  } else if (reponse === null) {
     const horsScript = intent === "accept" ? "question" : intent;
     reponse = await reponseHorsScript(
       horsScript as "refuse" | "negocier" | "question",
       texte,
       info,
+      convo.prenom_agente ?? "l'assistante",
     );
   }
 
@@ -231,8 +272,12 @@ export async function traiterMessageClient(
       : convo.nb_refus;
 
   const update: Record<string, unknown> = { etat: t.nextEtat, nb_refus: nbRefus };
-  if (t.numero) update.numero_client = t.numero;
-  if (t.nom) update.nom_entreprise_client = t.nom;
+  if (t.donnees?.numero) update.numero_client = t.donnees.numero;
+  if (t.donnees?.nom) update.nom_entreprise_client = t.donnees.nom;
+  if (t.donnees?.quantite) update.quantite = t.donnees.quantite;
+  if (t.donnees?.localisation) update.localisation = t.donnees.localisation;
+  if (t.donnees?.delai) update.delai_souhaite = t.donnees.delai;
+  if (t.donnees?.livraison !== undefined) update.souhaite_livraison = t.donnees.livraison;
   if (t.nextEtat === "terminee") update.statut = "terminee";
   if (t.nextEtat === "abandonnee") update.statut = "abandonnee";
 
@@ -246,8 +291,12 @@ export async function traiterMessageClient(
         utilisateur_id: convo.utilisateur_id,
         annonce_id: convo.annonce_id,
         statut: "creee",
-        numero_client: t.numero ?? convo.numero_client,
-        nom_entreprise_client: t.nom,
+        numero_client: t.donnees?.numero ?? convo.numero_client,
+        nom_entreprise_client: t.donnees?.nom ?? convo.nom_entreprise_client,
+        quantite: t.donnees?.quantite ?? convo.quantite ?? 1,
+        localisation: t.donnees?.localisation ?? convo.localisation,
+        delai_souhaite: t.donnees?.delai ?? convo.delai_souhaite,
+        souhaite_livraison: t.donnees?.livraison ?? convo.souhaite_livraison ?? true,
       })
       .select()
       .single();
