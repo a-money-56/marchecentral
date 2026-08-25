@@ -6,7 +6,7 @@
    ⚠️ À CHAQUE DÉPLOIEMENT : incrémenter VERSION (v2 → v3 → v4…)
    pour forcer le renouvellement du cache chez les utilisateurs */
 
-const VERSION = "v2"; // ← à incrémenter à chaque déploiement
+const VERSION = "v3"; // ← à incrémenter à chaque déploiement
 const CACHE_APP = `marchecentral-app-${VERSION}`;
 const CACHE_STATIC = `marchecentral-static-${VERSION}`;
 
