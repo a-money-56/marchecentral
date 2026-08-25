@@ -103,13 +103,10 @@ export async function POST(req: Request) {
       .eq("id", userId);
 
     // 4. === CRÉER LA SESSION SUPABASE AUTH ===
-    // Mot de passe déterministe (jamais utilisé réellement par l'utilisateur)
     const password = `firebase_${userId}_${phone.slice(-4)}`;
 
-    // Créer la réponse AVANT pour pouvoir y attacher les cookies
     const response = NextResponse.json({ userId });
 
-    // Client SSR capable d'écrire les cookies de session
     const supabase = createServerClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -128,16 +125,35 @@ export async function POST(req: Request) {
       }
     );
 
-    // Essayer de se connecter d'abord (utilisateur auth.users peut déjà exister)
-    let { error: signInError } = await supabase.auth.signInWithPassword({
-      phone,
-      password,
-    });
+    // Chercher si l'utilisateur existe dans auth.users
+    let authUserId: string | null = null;
+    
+    try {
+      const { data: listData } = await supabaseAdmin.auth.admin.listUsers();
+      const existingAuthUser = listData?.users?.find((u) => u.phone === phone);
+      if (existingAuthUser) {
+        authUserId = existingAuthUser.id;
+        console.log("[verify-firebase] Utilisateur auth.users trouvé:", authUserId);
+      }
+    } catch (listErr) {
+      console.log("[verify-firebase] listUsers non disponible, on essaie createUser");
+    }
 
-    if (signInError) {
-      // L'utilisateur n'existe pas dans auth.users → le créer via admin
-      console.log("[verify-firebase] signIn échoué, création auth.users:", signInError.message);
+    if (authUserId) {
+      // Utilisateur existe dans auth.users → mettre à jour son mot de passe
+      console.log("[verify-firebase] Mise à jour mot de passe auth.users");
+      const { error: updateError } = await supabaseAdmin.auth.admin.updateUserById(
+        authUserId,
+        { password }
+      );
 
+      if (updateError) {
+        console.error("[verify-firebase] Erreur update password:", updateError);
+        return response;
+      }
+    } else {
+      // Utilisateur n'existe pas dans auth.users → le créer
+      console.log("[verify-firebase] Création auth.users");
       const { error: createError } = await supabaseAdmin.auth.admin.createUser({
         phone,
         password,
@@ -145,19 +161,19 @@ export async function POST(req: Request) {
       });
 
       if (createError) {
-        // Peut-être déjà existant d'une session précédente, on continue
         console.log("[verify-firebase] createUser (info):", createError.message);
+        // Peut-être déjà existant, on continue
       }
-
-      // Re-essayer signIn
-      const retry = await supabase.auth.signInWithPassword({ phone, password });
-      signInError = retry.error;
     }
+
+    // Se connecter avec le nouveau mot de passe
+    const { error: signInError } = await supabase.auth.signInWithPassword({
+      phone,
+      password,
+    });
 
     if (signInError) {
       console.error("[verify-firebase] Impossible de créer session:", signInError);
-      // On renvoie quand même le userId — l'utilisateur est créé dans utilisateurs
-      // mais sans session Supabase, la redirection échouera
       return response;
     }
 
