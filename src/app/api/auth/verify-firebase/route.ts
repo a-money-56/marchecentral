@@ -52,30 +52,89 @@ export async function POST(req: Request) {
       );
     }
 
-    // 2. Chercher si l'utilisateur existe dans notre table utilisateurs
-    const { data: existingUser, error: searchError } = await supabaseAdmin
+    // 2. Déterminer l'ID à utiliser : toujours celui de auth.users
+    let authUserId: string | null = null;
+
+    // Chercher si l'utilisateur existe déjà dans auth.users
+    const { data: listData, error: listError } = await supabaseAdmin.auth.admin.listUsers();
+    if (listError) {
+      console.error("[verify-firebase] Erreur listUsers:", listError);
+    } else {
+      const existingAuthUser = listData?.users?.find((u) => u.phone === phone);
+      if (existingAuthUser) {
+        authUserId = existingAuthUser.id;
+        console.log("[verify-firebase] Utilisateur auth.users trouvé:", authUserId);
+      }
+    }
+
+    // Si pas dans auth.users, le créer MAINTENANT (avant utilisateurs)
+    const password = `firebase_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+
+    if (!authUserId) {
+      console.log("[verify-firebase] Création auth.users pour:", phone);
+      const { data: newAuthUser, error: createError } = await supabaseAdmin.auth.admin.createUser({
+        phone,
+        password,
+        phone_confirm: true,
+      });
+
+      if (createError) {
+        console.error("[verify-firebase] Erreur createUser:", createError);
+        // Peut-être déjà existant, chercher à nouveau
+        const { data: retryList } = await supabaseAdmin.auth.admin.listUsers();
+        const found = retryList?.users?.find((u) => u.phone === phone);
+        if (found) {
+          authUserId = found.id;
+        } else {
+          return NextResponse.json(
+            { error: "Impossible de créer le compte d'authentification" },
+            { status: 500 }
+          );
+        }
+      } else {
+        authUserId = newAuthUser.user.id;
+        console.log("[verify-firebase] Nouvel auth.users créé:", authUserId);
+      }
+    }
+
+    if (!authUserId) {
+      return NextResponse.json(
+        { error: "Impossible de finaliser le compte" },
+        { status: 500 }
+      );
+    }
+
+    // 3. Maintenant créer/mettre à jour dans utilisateurs AVEC LE MÊME ID
+    const { data: existingUser } = await supabaseAdmin
       .from("utilisateurs")
       .select("id")
       .eq("telephone", phone)
       .maybeSingle();
 
-    if (searchError) {
-      console.error("[verify-firebase] Erreur recherche:", searchError);
-      return NextResponse.json(
-        { error: "Erreur de recherche" },
-        { status: 500 }
-      );
-    }
-
-    let userId: string;
-
     if (existingUser) {
-      userId = existingUser.id;
-      console.log("[verify-firebase] Utilisateur existant:", userId);
+      if (existingUser.id !== authUserId) {
+        // ID différent → mettre à jour pour synchroniser
+        console.log("[verify-firebase] Synchronisation ID utilisateurs:", existingUser.id, "→", authUserId);
+        await supabaseAdmin
+          .from("utilisateurs")
+          .update({ 
+            id: authUserId,
+            derniere_connexion: new Date().toISOString() 
+          })
+          .eq("id", existingUser.id);
+      } else {
+        // ID déjà correct → juste mettre à jour la date
+        await supabaseAdmin
+          .from("utilisateurs")
+          .update({ derniere_connexion: new Date().toISOString() })
+          .eq("id", authUserId);
+      }
     } else {
+      // Nouvel utilisateur → créer avec l'ID de auth.users
       const { data: newUser, error: insertError } = await supabaseAdmin
         .from("utilisateurs")
         .insert({
+          id: authUserId, // ← MÊME ID que auth.users
           telephone: phone,
           boutique_activee: false,
           verifie: false,
@@ -87,25 +146,21 @@ export async function POST(req: Request) {
       if (insertError || !newUser) {
         console.error("[verify-firebase] Erreur insertion:", insertError);
         return NextResponse.json(
-          { error: "Erreur de création de compte" },
+          { error: "Erreur de création de profil" },
           { status: 500 }
         );
       }
-
-      userId = newUser.id;
-      console.log("[verify-firebase] Nouvel utilisateur créé:", userId);
+      console.log("[verify-firebase] Nouvel utilisateur créé avec ID:", authUserId);
     }
 
-    // 3. Mettre à jour la dernière connexion
-    await supabaseAdmin
-      .from("utilisateurs")
-      .update({ derniere_connexion: new Date().toISOString() })
-      .eq("id", userId);
+    // 4. Mettre à jour le mot de passe si nécessaire et créer la session
+    if (authUserId) {
+      // Mettre à jour le mot de passe pour être sûr qu'il correspond
+      await supabaseAdmin.auth.admin.updateUserById(authUserId, { password });
+    }
 
-    // 4. === CRÉER LA SESSION SUPABASE AUTH ===
-    const password = `firebase_${userId}_${phone.slice(-4)}`;
-
-    const response = NextResponse.json({ userId });
+    // 5. Créer la réponse et la session
+    const response = NextResponse.json({ userId: authUserId });
 
     const supabase = createServerClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -125,59 +180,17 @@ export async function POST(req: Request) {
       }
     );
 
-    // Chercher si l'utilisateur existe dans auth.users
-    let authUserId: string | null = null;
-    
-    try {
-      const { data: listData } = await supabaseAdmin.auth.admin.listUsers();
-      const existingAuthUser = listData?.users?.find((u) => u.phone === phone);
-      if (existingAuthUser) {
-        authUserId = existingAuthUser.id;
-        console.log("[verify-firebase] Utilisateur auth.users trouvé:", authUserId);
-      }
-    } catch (listErr) {
-      console.log("[verify-firebase] listUsers non disponible, on essaie createUser");
-    }
-
-    if (authUserId) {
-      // Utilisateur existe dans auth.users → mettre à jour son mot de passe
-      console.log("[verify-firebase] Mise à jour mot de passe auth.users");
-      const { error: updateError } = await supabaseAdmin.auth.admin.updateUserById(
-        authUserId,
-        { password }
-      );
-
-      if (updateError) {
-        console.error("[verify-firebase] Erreur update password:", updateError);
-        return response;
-      }
-    } else {
-      // Utilisateur n'existe pas dans auth.users → le créer
-      console.log("[verify-firebase] Création auth.users");
-      const { error: createError } = await supabaseAdmin.auth.admin.createUser({
-        phone,
-        password,
-        phone_confirm: true,
-      });
-
-      if (createError) {
-        console.log("[verify-firebase] createUser (info):", createError.message);
-        // Peut-être déjà existant, on continue
-      }
-    }
-
-    // Se connecter avec le nouveau mot de passe
     const { error: signInError } = await supabase.auth.signInWithPassword({
       phone,
       password,
     });
 
     if (signInError) {
-      console.error("[verify-firebase] Impossible de créer session:", signInError);
+      console.error("[verify-firebase] Erreur signIn:", signInError);
       return response;
     }
 
-    console.log("[verify-firebase] Session Supabase Auth créée avec succès");
+    console.log("[verify-firebase] Session créée avec succès, userId:", authUserId);
     return response;
   } catch (error) {
     console.error("[verify-firebase] Erreur inattendue:", error);
