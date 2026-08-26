@@ -130,7 +130,7 @@ export async function POST(req: Request) {
     return response;
   } catch (error) {
     console.error("[otp/verify] Erreur inattendue:", error);
-.
+
     return NextResponse.json(
       { error: "Erreur serveur" },
       { status: 500 }
