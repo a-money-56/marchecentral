@@ -1869,3 +1869,48 @@ accord prix → NUMÉRO → NOM → LOCALISATION → délai → livraison → qu
   avec total calculé → demande DMD-2026-0020 créée
 - Réponses humaines sur questions inattendues
 - Aucune boucle, aucune conclusion prématurée
+
+
+
+
+
+
+
+
+
+
+
+
+## [2026-08-26] — Authentification Firebase Phone Auth (SMS gratuit) ✅
+
+**Objectif** : Réduire drastiquement les coûts Twilio OTP qui explosaient avec la croissance de marchecentral.pro.
+
+**Solution retenue** : Firebase Phone Auth (10 000 SMS gratuits/mois) en canal principal, Twilio en fallback automatique.
+
+### Ce qui a été implémenté
+- Configuration projet Firebase (marchecentral-961d0)
+- Activation Phone Auth + whitelist domaine marchecentral.pro
+- Fichier `src/lib/firebase.ts` (SDK client)
+- Fichier `src/lib/firebase-admin.ts` (SDK serveur avec clé service account)
+- Route `/api/auth/verify-firebase` pour valider les tokens Firebase
+- Refonte `src/app/auth/page.tsx` avec boutons radio SMS/WhatsApp
+- Mécanisme de fallback automatique sur Twilio si quota Firebase dépassé
+
+### Variables d'environnement ajoutées
+- `NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`, `NEXT_PUBLIC_FIREBASE_PROJECT_ID`, `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET`, `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`, `NEXT_PUBLIC_FIREBASE_APP_ID`
+- `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` (clé service account)
+
+### Découplage de auth.users
+- Suppression contrainte FK `utilisateurs_id_fkey` qui liait `utilisateurs.id` à `auth.users`
+- Maintenant `utilisateurs` est autonome avec UUID auto-générés
+- Plus de synchronisation bidirectionnelle entre Firebase et Supabase Auth
+
+### Déploiement
+- Build VPS réussi après correction format clé privée (espace manquant dans PEM)
+- Fichier service account JSON transféré sur VPS
+- PM2 restarted, service en ligne
+
+## 🔜 Tests à faire plus tard
+
+- [ ] **Test SMS réel Firebase** : retirer numéro whitelisté, tester avec vrai numéro Orange Cameroun pour confirmer que Firebase envoie bien des SMS réels (consomme 1 crédit quota gratuit)
+- [ ] **Debug OTP Twilio** : investiguer pourquoi Twilio n'envoie plus de codes OTP (bloqué ? quota atteint ? numéro blacklisté ?) — priorité haute car fallback critique
