@@ -5,6 +5,7 @@ import { HeroSlideshow } from "@/components/hero-slideshow";
 import { AnnoncesInfiniteGrid } from "@/components/annonces-infinite-grid";
 import { RecommandationsPerso } from "@/components/recommandations-perso";
 import { AnnonceCard } from "@/components/annonce-card";
+import { PubliciteCarousel } from "@/components/publicite-carousel"; // <-- NOUVEL IMPORT
 import { createSupabaseServer } from "@/lib/supabase/server";
 import { getDecouverteVendeurs } from "@/modules/catalogue/decouverte-vendeurs";
 
@@ -77,6 +78,7 @@ export default async function HomePage() {
       {slides.length > 0 && <HeroSlideshow slides={slides} />}
 
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8">
+        {/* 1. DÉCOUVERTE VENDEURS */}
         {decouverte.length > 0 && (
           <section className="mb-12">
             <div className="mb-6">
@@ -89,17 +91,20 @@ export default async function HomePage() {
           </section>
         )}
 
-        {/* Personnalisation (catégories consultées) */}
+        {/* 2. PANNEAU PUBLICITAIRE SPONSORISÉ */}
+        {/* S'affiche uniquement si des publicités sont actives dans la base de données */}
+        <PubliciteCarousel />
+
+        {/* 3. PERSONNALISATION */}
         <RecommandationsPerso />
 
-        {/* Les plus demandés */}
+        {/* 4. LES PLUS DEMANDÉS */}
         {top.length > 0 && (
           <section className="mb-12">
             <div className="mb-6">
               <h2 className="text-2xl font-bold">🔥 Les plus demandés</h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                Les produits qui génèrent le plus de demandes sur la
-                plateforme
+                Les produits qui génèrent le plus de demandes sur la plateforme
               </p>
             </div>
             <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
@@ -110,6 +115,7 @@ export default async function HomePage() {
           </section>
         )}
 
+        {/* 5. TOUS LES PRODUITS (SCROLL INFINI) */}
         <section>
           <div className="mb-6">
             <h2 className="text-2xl font-bold">Tous les produits</h2>
