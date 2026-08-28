@@ -2,13 +2,12 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { createBrowserClient } from "@supabase/ssr"; // ← CHANGEMENT ICI
+import { createBrowserClient } from "@supabase/ssr";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Eye, EyeOff } from "lucide-react";
 
-// ← CHANGEMENT ICI : createBrowserClient synchronise automatiquement avec les cookies
 const supabase = createBrowserClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -44,7 +43,6 @@ export default function AuthPage() {
     const phoneNormalized = phone ? normalizePhone(phone) : "";
 
     if (mode === "login") {
-      // --- CONNEXION ---
       const { error: signInError } = await supabase.auth.signInWithPassword({
         email,
         password,
@@ -54,12 +52,9 @@ export default function AuthPage() {
         setError("Email ou mot de passe incorrect.");
       } else {
         setMessage("Connexion réussie ! Redirection...");
-        // window.location.href force un rechargement complet, garantissant que 
-        // le serveur lise les nouveaux cookies de session fraîchement écrits.
         window.location.href = "/profil";
       }
     } else {
-      // --- INSCRIPTION ---
       if (!phoneNormalized) {
         setError("Le numéro de téléphone est obligatoire.");
         setLoading(false);
@@ -92,19 +87,31 @@ export default function AuthPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-muted p-4">
-      <div className="w-full max-w-md">
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden">
+      
+      {/* 1. IMAGE D'ARRIÈRE-PLAN + ASSOMBRISSEMENT */}
+      <div 
+        className="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat"
+        // ⚠️ REMPLACE 'fond-auth.jpg' PAR LE NOM EXACT DE TON IMAGE SI DIFFÉRENT
+        style={{ backgroundImage: "url('/fond-auth.jpg')" }} 
+      >
+        {/* Calque noir semi-transparent pour assombrir l'image (70% d'opacité) */}
+        <div className="absolute inset-0 bg-black/70" />
+      </div>
+
+      {/* 2. CONTENU DU FORMULAIRE (z-10 pour rester au-dessus de l'image) */}
+      <div className="relative z-10 w-full max-w-md p-4">
         <div className="mb-6 text-center">
-          <span className="text-2xl font-extrabold tracking-tight">
-            <span className="text-foreground">marche</span>
+          <span className="text-3xl font-extrabold tracking-tight text-white drop-shadow-md">
+            <span className="text-white">marche</span>
             <span className="text-primary">central</span>
           </span>
-          <p className="text-sm text-muted-foreground">
-            Le matériel professionnel au meilleur prix
+          <p className="mt-2 text-sm text-gray-300 drop-shadow-sm">
+            Tout ce que tu recherches sur une page
           </p>
         </div>
 
-        <Card>
+        <Card className="border-border/50 bg-card/95 backdrop-blur-sm shadow-2xl">
           <CardHeader>
             <div className="flex gap-2 mb-4">
               <Button
@@ -192,10 +199,14 @@ export default function AuthPage() {
             </form>
 
             {error && (
-              <p className="mt-4 text-center text-sm text-destructive font-medium">{error}</p>
+              <p className="mt-4 text-center text-sm text-destructive font-medium bg-destructive/10 py-2 rounded-md">
+                {error}
+              </p>
             )}
             {message && (
-              <p className="mt-4 text-center text-sm text-primary font-medium">{message}</p>
+              <p className="mt-4 text-center text-sm text-primary font-medium bg-primary/10 py-2 rounded-md">
+                {message}
+              </p>
             )}
           </CardContent>
         </Card>

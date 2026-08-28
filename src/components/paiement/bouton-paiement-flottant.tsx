@@ -40,7 +40,9 @@ function BoutonPaiementFlottantClient() {
     setOuvert(false);
   }, [pathname]);
 
+  // AJOUT DE "/auth" ICI pour masquer le bouton sur la page de connexion/inscription
   const masquer =
+    pathname === "/auth" ||
     pathname?.startsWith("/admin") ||
     pathname?.startsWith("/connexion-admin") ||
     pathname?.startsWith("/negocier");
@@ -108,7 +110,7 @@ function BoutonPaiementFlottantClient() {
   return (
     <>
       <button
-        suppressHydrationWarning={true}    
+        suppressHydrationWarning={true}
         type="button"
         onClick={() => setOuvert(true)}
         aria-label="Payer une commande"
@@ -132,7 +134,7 @@ function BoutonPaiementFlottantClient() {
 
       {ouvert && (
         <div
-          suppressHydrationWarning={true}       
+          suppressHydrationWarning={true}
           className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center sm:p-4"
           onClick={() => setOuvert(false)}
         >
