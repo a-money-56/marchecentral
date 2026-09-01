@@ -2,21 +2,19 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-// CORRECTION ICI : createSupabaseClient au lieu de createClient
 import { createSupabaseClient } from "@/lib/supabase/client";
 
 export function AdminPublicitesForm() {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [message, setMessage] = useState("");
-  
+
   const [nom, setNom] = useState("");
   const [lien, setLien] = useState("");
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [dureeJours, setDureeJours] = useState(7);
   const [ordre, setOrdre] = useState(0);
 
-  // CORRECTION ICI : utilisation de createSupabaseClient()
   const supabase = createSupabaseClient();
 
   async function handleSubmit(e: React.FormEvent) {
@@ -29,10 +27,9 @@ export function AdminPublicitesForm() {
     }
 
     startTransition(async () => {
-      // 1. Upload de l'image
       const fileExt = imageFile.name.split(".").pop();
       const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
-      
+
       const { error: uploadError } = await supabase.storage
         .from("publicites")
         .upload(fileName, imageFile);
@@ -46,13 +43,11 @@ export function AdminPublicitesForm() {
         .from("publicites")
         .getPublicUrl(fileName);
 
-      // 2. Calcul des dates
       const dateDebut = new Date().toISOString().split("T")[0];
       const dateFin = new Date();
       dateFin.setDate(dateFin.getDate() + dureeJours);
       const dateFinStr = dateFin.toISOString().split("T")[0];
 
-      // 3. Création de la publicité
       const { error } = await supabase.from("publicites").insert({
         nom,
         lien: lien || "/recherche",
@@ -79,28 +74,34 @@ export function AdminPublicitesForm() {
 
   return (
     <form onSubmit={handleSubmit} className="rounded-xl border border-border bg-card p-6">
-      <h2 className="mb-4 text-lg font-semibold">Ajouter une nouvelle publicité</h2>
-      
+      <h2 className="mb-4 text-lg font-semibold text-foreground">
+        Ajouter une nouvelle publicité
+      </h2>
+
       <div className="mb-4 grid gap-4 md:grid-cols-2">
         <div>
-          <label className="mb-1 block text-sm font-medium">Nom de l'annonceur *</label>
+          <label className="mb-1 block text-sm font-medium text-foreground">
+            Nom de l'annonceur *
+          </label>
           <input
             type="text"
             value={nom}
             onChange={(e) => setNom(e.target.value)}
             required
-            className="w-full rounded-lg border border-input bg-background px-3 py-2"
+            className="w-full rounded-lg border border-input bg-background px-3 py-2 text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
             placeholder="Ex. BatimPro Sarl"
           />
         </div>
-        
+
         <div>
-          <label className="mb-1 block text-sm font-medium">Lien de redirection</label>
+          <label className="mb-1 block text-sm font-medium text-foreground">
+            Lien de redirection
+          </label>
           <input
             type="text"
             value={lien}
             onChange={(e) => setLien(e.target.value)}
-            className="w-full rounded-lg border border-input bg-background px-3 py-2"
+            className="w-full rounded-lg border border-input bg-background px-3 py-2 text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
             placeholder="/boutique/batimpro ou https://..."
           />
         </div>
@@ -108,13 +109,15 @@ export function AdminPublicitesForm() {
 
       <div className="mb-4 grid gap-4 md:grid-cols-2">
         <div>
-          <label className="mb-1 block text-sm font-medium">Image publicitaire *</label>
+          <label className="mb-1 block text-sm font-medium text-foreground">
+            Image publicitaire *
+          </label>
           <input
             type="file"
             accept="image/*"
             onChange={(e) => setImageFile(e.target.files?.[0] || null)}
             required
-            className="w-full rounded-lg border border-input bg-background px-3 py-2 file:mr-4 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-1 file:text-sm file:font-medium"
+            className="w-full rounded-lg border border-input bg-background px-3 py-2 text-foreground file:mr-4 file:rounded-md file:border-0 file:bg-primary/10 file:px-3 file:py-1 file:text-sm file:font-medium file:text-primary"
           />
           <p className="mt-1 text-xs text-muted-foreground">
             Format recommandé : 800x400px (JPG, PNG)
@@ -122,7 +125,9 @@ export function AdminPublicitesForm() {
         </div>
 
         <div>
-          <label className="mb-1 block text-sm font-medium">Durée d'affichage (jours) *</label>
+          <label className="mb-1 block text-sm font-medium text-foreground">
+            Durée d'affichage (jours) *
+          </label>
           <input
             type="number"
             min="1"
@@ -130,7 +135,7 @@ export function AdminPublicitesForm() {
             value={dureeJours}
             onChange={(e) => setDureeJours(parseInt(e.target.value) || 7)}
             required
-            className="w-full rounded-lg border border-input bg-background px-3 py-2"
+            className="w-full rounded-lg border border-input bg-background px-3 py-2 text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           />
           <p className="mt-1 text-xs text-muted-foreground">
             La publicité sera automatiquement désactivée après cette période
@@ -139,12 +144,14 @@ export function AdminPublicitesForm() {
       </div>
 
       <div className="mb-4">
-        <label className="mb-1 block text-sm font-medium">Ordre d'affichage</label>
+        <label className="mb-1 block text-sm font-medium text-foreground">
+          Ordre d'affichage
+        </label>
         <input
           type="number"
           value={ordre}
           onChange={(e) => setOrdre(parseInt(e.target.value) || 0)}
-          className="w-full rounded-lg border border-input bg-background px-3 py-2"
+          className="w-full rounded-lg border border-input bg-background px-3 py-2 text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           placeholder="0 (plus bas = affiché en premier)"
         />
       </div>
@@ -158,9 +165,11 @@ export function AdminPublicitesForm() {
       </button>
 
       {message && (
-        <p className={`mt-3 text-center text-sm font-medium ${
-          message.includes("succès") ? "text-green-600" : "text-red-600"
-        }`}>
+        <p
+          className={`mt-3 text-center text-sm font-medium ${
+            message.includes("succès") ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"
+          }`}
+        >
           {message}
         </p>
       )}

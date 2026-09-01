@@ -17,7 +17,6 @@ export function BoutiqueForm({ userId }: Props) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  // Photos de la boutique (obligatoires)
   const [photo1File, setPhoto1File] = useState<File | null>(null);
   const [photo2File, setPhoto2File] = useState<File | null>(null);
   const [photo1Preview, setPhoto1Preview] = useState<string | null>(null);
@@ -26,20 +25,14 @@ export function BoutiqueForm({ userId }: Props) {
   const photo1InputRef = useRef<HTMLInputElement>(null);
   const photo2InputRef = useRef<HTMLInputElement>(null);
 
-  function handlePhotoChange(
-    e: ChangeEvent<HTMLInputElement>,
-    which: 1 | 2,
-  ) {
+  function handlePhotoChange(e: ChangeEvent<HTMLInputElement>, which: 1 | 2) {
     const file = e.target.files?.[0] ?? null;
     if (!file) return;
 
-    // Validation type
     if (!file.type.startsWith("image/")) {
       setError("Le fichier doit être une image (JPG, PNG…).");
       return;
     }
-
-    // Validation taille (5 Mo)
     if (file.size > 5 * 1024 * 1024) {
       setError("L'image ne doit pas dépasser 5 Mo.");
       return;
@@ -93,7 +86,6 @@ export function BoutiqueForm({ userId }: Props) {
     e.preventDefault();
     setError("");
 
-    // Validation photos
     if (!photo1File || !photo2File) {
       setError("Veuillez fournir les 2 photos de votre boutique.");
       return;
@@ -102,7 +94,7 @@ export function BoutiqueForm({ userId }: Props) {
     setLoading(true);
 
     try {
-      // 1. Upload des 2 photos vers Supabase Storage
+      // 1. Upload des 2 photos
       const [photo1Url, photo2Url] = await Promise.all([
         uploadPhoto(photo1File),
         uploadPhoto(photo2File),
@@ -110,7 +102,14 @@ export function BoutiqueForm({ userId }: Props) {
 
       const supabase = createSupabaseClient();
 
-      // 2. Crée la boutique avec les URLs des photos
+      // 2. CORRECTION ICI : S'assurer que l'utilisateur existe dans la table publique
+      // Cela crée la ligne si elle n'existe pas, évitant l'erreur de clé étrangère
+      await supabase.from("utilisateurs").upsert(
+        { id: userId },
+        { onConflict: "id" }
+      );
+
+      // 3. Crée la boutique avec les URLs des photos
       const { error: boutiqueError } = await supabase.from("boutiques").insert({
         utilisateur_id: userId,
         nom_public: nomPublic.trim(),
@@ -125,7 +124,7 @@ export function BoutiqueForm({ userId }: Props) {
         return;
       }
 
-      // 3. Active le flag sur l'utilisateur
+      // 4. Active le flag sur l'utilisateur
       const { error: userError } = await supabase
         .from("utilisateurs")
         .update({ boutique_activee: true })
@@ -137,7 +136,7 @@ export function BoutiqueForm({ userId }: Props) {
         return;
       }
 
-      // 4. Redirige vers le profil
+      // 5. Redirige vers le profil
       router.push("/profil");
       router.refresh();
     } catch (err) {
@@ -178,7 +177,6 @@ export function BoutiqueForm({ userId }: Props) {
         />
       </div>
 
-      {/* Upload 2 photos obligatoires */}
       <div className="space-y-3">
         <div>
           <label className="text-sm font-medium">
@@ -190,7 +188,6 @@ export function BoutiqueForm({ userId }: Props) {
           </p>
         </div>
 
-        {/* Message explicatif */}
         <div className="rounded-md border border-primary/30 bg-primary/5 p-3 text-sm">
           <p className="flex items-start gap-2">
             <span aria-hidden className="text-base">📸</span>
@@ -214,11 +211,7 @@ export function BoutiqueForm({ userId }: Props) {
           </label>
           {photo1Preview ? (
             <div className="relative aspect-video overflow-hidden rounded-lg border border-border bg-muted">
-              <img
-                src={photo1Preview}
-                alt="Photo 1"
-                className="h-full w-full object-cover"
-              />
+              <img src={photo1Preview} alt="Photo 1" className="h-full w-full object-cover" />
               <button
                 type="button"
                 onClick={() => removePhoto(1)}
@@ -238,13 +231,7 @@ export function BoutiqueForm({ userId }: Props) {
               <span className="text-xs">JPG, PNG — max 5 Mo</span>
             </button>
           )}
-          <input
-            ref={photo1InputRef}
-            type="file"
-            accept="image/*"
-            onChange={(e) => handlePhotoChange(e, 1)}
-            className="hidden"
-          />
+          <input ref={photo1InputRef} type="file" accept="image/*" onChange={(e) => handlePhotoChange(e, 1)} className="hidden" />
         </div>
 
         {/* Photo 2 */}
@@ -254,11 +241,7 @@ export function BoutiqueForm({ userId }: Props) {
           </label>
           {photo2Preview ? (
             <div className="relative aspect-video overflow-hidden rounded-lg border border-border bg-muted">
-              <img
-                src={photo2Preview}
-                alt="Photo 2"
-                className="h-full w-full object-cover"
-              />
+              <img src={photo2Preview} alt="Photo 2" className="h-full w-full object-cover" />
               <button
                 type="button"
                 onClick={() => removePhoto(2)}
@@ -278,13 +261,7 @@ export function BoutiqueForm({ userId }: Props) {
               <span className="text-xs">JPG, PNG — max 5 Mo</span>
             </button>
           )}
-          <input
-            ref={photo2InputRef}
-            type="file"
-            accept="image/*"
-            onChange={(e) => handlePhotoChange(e, 2)}
-            className="hidden"
-          />
+          <input ref={photo2InputRef} type="file" accept="image/*" onChange={(e) => handlePhotoChange(e, 2)} className="hidden" />
         </div>
       </div>
 

@@ -8,6 +8,7 @@ const NAV_ITEMS = [
   { href: "/admin/vendeurs", label: "Vendeurs" },
   { href: "/admin/contacts", label: "Contacts" },
   { href: "/admin/statistiques", label: "Statistiques" },
+  { href: "/admin/publicites", label: "Publicités" }, // <-- NOUVEAU LIEN AJOUTÉ
 ];
 
 export function AdminNav() {
