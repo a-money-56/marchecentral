@@ -10,12 +10,70 @@ type Props = {
   userId: string;
 };
 
+// Fonction de compression d'image côté client
+async function compresserImage(file: File, maxWidth = 1200, quality = 0.85): Promise<File> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        // Calcul des nouvelles dimensions (conserver le ratio)
+        let width = img.width;
+        let height = img.height;
+        
+        if (width > maxWidth) {
+          height = (height * maxWidth) / width;
+          width = maxWidth;
+        }
+
+        // Création du canvas
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        
+        if (!ctx) {
+          reject(new Error("Impossible de créer le canvas"));
+          return;
+        }
+
+        // Dessin de l'image redimensionnée
+        ctx.drawImage(img, 0, 0, width, height);
+
+        // Conversion en Blob JPEG compressé
+        canvas.toBlob(
+          (blob) => {
+            if (!blob) {
+              reject(new Error("Échec de la compression"));
+              return;
+            }
+            
+            // Création du nouveau fichier
+            const compressedFile = new File([blob], file.name.replace(/\.[^.]+$/, ".jpg"), {
+              type: "image/jpeg",
+            });
+            
+            resolve(compressedFile);
+          },
+          "image/jpeg",
+          quality
+        );
+      };
+      img.onerror = () => reject(new Error("Impossible de charger l'image"));
+      img.src = e.target?.result as string;
+    };
+    reader.onerror = () => reject(new Error("Impossible de lire le fichier"));
+    reader.readAsDataURL(file);
+  });
+}
+
 export function BoutiqueForm({ userId }: Props) {
   const router = useRouter();
   const [nomPublic, setNomPublic] = useState("");
   const [adresse, setAdresse] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [compressionEnCours, setCompressionEnCours] = useState(false);
 
   const [photo1File, setPhoto1File] = useState<File | null>(null);
   const [photo2File, setPhoto2File] = useState<File | null>(null);
@@ -25,28 +83,36 @@ export function BoutiqueForm({ userId }: Props) {
   const photo1InputRef = useRef<HTMLInputElement>(null);
   const photo2InputRef = useRef<HTMLInputElement>(null);
 
-  function handlePhotoChange(e: ChangeEvent<HTMLInputElement>, which: 1 | 2) {
+  async function handlePhotoChange(e: ChangeEvent<HTMLInputElement>, which: 1 | 2) {
     const file = e.target.files?.[0] ?? null;
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
-      setError("Le fichier doit être une image (JPG, PNG…).");
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      setError("L'image ne doit pas dépasser 5 Mo.");
+      setError("Le fichier doit être une image (JPG, PNG, HEIC…).");
       return;
     }
 
     setError("");
-    const previewUrl = URL.createObjectURL(file);
+    setCompressionEnCours(true);
 
-    if (which === 1) {
-      setPhoto1File(file);
-      setPhoto1Preview(previewUrl);
-    } else {
-      setPhoto2File(file);
-      setPhoto2Preview(previewUrl);
+    try {
+      // Compression automatique de l'image
+      const compressedFile = await compresserImage(file, 1200, 0.85);
+      
+      const previewUrl = URL.createObjectURL(compressedFile);
+
+      if (which === 1) {
+        setPhoto1File(compressedFile);
+        setPhoto1Preview(previewUrl);
+      } else {
+        setPhoto2File(compressedFile);
+        setPhoto2Preview(previewUrl);
+      }
+    } catch (err) {
+      setError("Erreur lors de la compression de l'image. Essayez une autre photo.");
+      console.error("Erreur compression:", err);
+    } finally {
+      setCompressionEnCours(false);
     }
   }
 
@@ -74,8 +140,17 @@ export function BoutiqueForm({ userId }: Props) {
     });
 
     if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
-      throw new Error(data.error ?? "Échec de l'upload");
+      const errorText = await res.text();
+      console.error("Erreur brute de l'API upload:", res.status, errorText);
+      
+      let errorMsg = "Échec de l'upload";
+      try {
+        const data = JSON.parse(errorText);
+        errorMsg = data.error ?? errorMsg;
+      } catch (e) {
+        errorMsg = errorText || errorMsg;
+      }
+      throw new Error(errorMsg);
     }
 
     const data = await res.json();
@@ -94,7 +169,6 @@ export function BoutiqueForm({ userId }: Props) {
     setLoading(true);
 
     try {
-      // 1. Upload des 2 photos
       const [photo1Url, photo2Url] = await Promise.all([
         uploadPhoto(photo1File),
         uploadPhoto(photo2File),
@@ -102,14 +176,11 @@ export function BoutiqueForm({ userId }: Props) {
 
       const supabase = createSupabaseClient();
 
-      // 2. CORRECTION ICI : S'assurer que l'utilisateur existe dans la table publique
-      // Cela crée la ligne si elle n'existe pas, évitant l'erreur de clé étrangère
       await supabase.from("utilisateurs").upsert(
         { id: userId },
         { onConflict: "id" }
       );
 
-      // 3. Crée la boutique avec les URLs des photos
       const { error: boutiqueError } = await supabase.from("boutiques").insert({
         utilisateur_id: userId,
         nom_public: nomPublic.trim(),
@@ -124,7 +195,6 @@ export function BoutiqueForm({ userId }: Props) {
         return;
       }
 
-      // 4. Active le flag sur l'utilisateur
       const { error: userError } = await supabase
         .from("utilisateurs")
         .update({ boutique_activee: true })
@@ -136,13 +206,10 @@ export function BoutiqueForm({ userId }: Props) {
         return;
       }
 
-      // 5. Redirige vers le profil
       router.push("/profil");
       router.refresh();
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Erreur lors de l'upload des photos",
-      );
+      setError(err instanceof Error ? err.message : "Erreur lors de l'upload des photos");
       setLoading(false);
     }
   }
@@ -197,8 +264,7 @@ export function BoutiqueForm({ userId }: Props) {
               <span className="text-xs text-muted-foreground">
                 Les photos réelles nous permettent de valider votre boutique
                 plus rapidement et de <strong>protéger votre identité</strong>{" "}
-                contre toute usurpation. Sans photos, la validation prendra
-                plus de temps.
+                contre toute usurpation.
               </span>
             </span>
           </p>
@@ -209,7 +275,14 @@ export function BoutiqueForm({ userId }: Props) {
           <label className="text-xs font-medium text-muted-foreground">
             Photo 1 (obligatoire)
           </label>
-          {photo1Preview ? (
+          {compressionEnCours ? (
+            <div className="flex aspect-video w-full items-center justify-center rounded-lg border-2 border-dashed border-primary/50 bg-primary/5">
+              <div className="text-center">
+                <div className="mb-2 h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent mx-auto" />
+                <p className="text-sm text-muted-foreground">Compression en cours…</p>
+              </div>
+            </div>
+          ) : photo1Preview ? (
             <div className="relative aspect-video overflow-hidden rounded-lg border border-border bg-muted">
               <img src={photo1Preview} alt="Photo 1" className="h-full w-full object-cover" />
               <button
@@ -219,6 +292,9 @@ export function BoutiqueForm({ userId }: Props) {
               >
                 ✕ Retirer
               </button>
+              <div className="absolute bottom-2 left-2 rounded bg-black/70 px-2 py-1 text-xs text-white">
+                {(photo1File!.size / 1024).toFixed(0)} Ko
+              </div>
             </div>
           ) : (
             <button
@@ -228,7 +304,7 @@ export function BoutiqueForm({ userId }: Props) {
             >
               <span aria-hidden className="text-2xl">📷</span>
               <span>Cliquer pour ajouter la photo 1</span>
-              <span className="text-xs">JPG, PNG — max 5 Mo</span>
+              <span className="text-xs">JPG, PNG, HEIC — compression automatique</span>
             </button>
           )}
           <input ref={photo1InputRef} type="file" accept="image/*" onChange={(e) => handlePhotoChange(e, 1)} className="hidden" />
@@ -239,7 +315,14 @@ export function BoutiqueForm({ userId }: Props) {
           <label className="text-xs font-medium text-muted-foreground">
             Photo 2 (obligatoire)
           </label>
-          {photo2Preview ? (
+          {compressionEnCours ? (
+            <div className="flex aspect-video w-full items-center justify-center rounded-lg border-2 border-dashed border-primary/50 bg-primary/5">
+              <div className="text-center">
+                <div className="mb-2 h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent mx-auto" />
+                <p className="text-sm text-muted-foreground">Compression en cours…</p>
+              </div>
+            </div>
+          ) : photo2Preview ? (
             <div className="relative aspect-video overflow-hidden rounded-lg border border-border bg-muted">
               <img src={photo2Preview} alt="Photo 2" className="h-full w-full object-cover" />
               <button
@@ -249,6 +332,9 @@ export function BoutiqueForm({ userId }: Props) {
               >
                 ✕ Retirer
               </button>
+              <div className="absolute bottom-2 left-2 rounded bg-black/70 px-2 py-1 text-xs text-white">
+                {(photo2File!.size / 1024).toFixed(0)} Ko
+              </div>
             </div>
           ) : (
             <button
@@ -258,7 +344,7 @@ export function BoutiqueForm({ userId }: Props) {
             >
               <span aria-hidden className="text-2xl">📷</span>
               <span>Cliquer pour ajouter la photo 2</span>
-              <span className="text-xs">JPG, PNG — max 5 Mo</span>
+              <span className="text-xs">JPG, PNG, HEIC — compression automatique</span>
             </button>
           )}
           <input ref={photo2InputRef} type="file" accept="image/*" onChange={(e) => handlePhotoChange(e, 2)} className="hidden" />
@@ -277,16 +363,18 @@ export function BoutiqueForm({ userId }: Props) {
       <Button
         type="submit"
         className="w-full"
-        disabled={loading || !photo1File || !photo2File}
+        disabled={loading || !photo1File || !photo2File || compressionEnCours}
       >
         {loading
           ? "Envoi des photos…"
-          : !photo1File || !photo2File
-            ? "Ajoutez les 2 photos pour continuer"
-            : "Créer ma boutique"}
+          : compressionEnCours
+            ? "Compression en cours…"
+            : !photo1File || !photo2File
+              ? "Ajoutez les 2 photos pour continuer"
+              : "Créer ma boutique"}
       </Button>
 
-      {error && <p className="text-center text-sm text-destructive">{error}</p>}
+      {error && <p className="text-center text-sm text-destructive font-medium">{error}</p>}
     </form>
   );
 }
