@@ -1499,3 +1499,117 @@ déployée.
 - URLs stockées dans `photo_1_url` et `photo_2_url`
 
 **Tests reportés :** en attente du rétablissement Twilio (OTP SMS).
+
+
+
+
+
+
+
+
+
+
+## [2026-09-02] — V1 visuelle et stabilisations techniques
+
+**Objectif :** Donner à Marché Central une allure professionnelle (style Amazon/Alibaba)
+tout en stabilisant les bugs remontés par les premiers utilisateurs.
+
+### ✅ Bugs corrigés
+
+**1. Upload photos boutique sur mobile (iPhone 13 Pro)**
+- Problème : erreur "Échec de l'upload" sur mobile à cause de la taille des photos
+  (6-12 Mo) qui dépassait la limite de 5 Mo et saturait le stockage Supabase gratuit
+  (500 Mo).
+- Solution : compression automatique côté client via l'API Canvas native du navigateur
+  (redimensionnement max 1200px + JPEG qualité 85%). Fichier final : 200-500 Ko.
+- Fichier modifié : `src/app/boutique/nouvelle/boutique-form.tsx`
+- Gain : 95% de réduction d'espace Supabase, qualité visuelle identique, zéro charge
+  serveur, zéro dépendance.
+
+**2. Erreur "violates foreign key constraint" à la création de boutique**
+- Problème : l'utilisateur était dans `auth.users` mais pas dans la table publique
+  `utilisateurs`, ce qui bloquait l'insertion dans `boutiques` (FK).
+- Solution : ajout d'un `upsert` sur `utilisateurs` avant l'insertion de la boutique.
+- Fichier modifié : `src/app/boutique/nouvelle/boutique-form.tsx`
+
+**3. Crash en boucle de `marchecentral` sur le VPS (8968 redémarrages)**
+- Problème : PM2 avait été démarré depuis le mauvais dossier (`/home/ubuntu` au lieu
+  de `/opt/marchecentral/app`), d'où l'erreur "package.json not found".
+- Solution : `pm2 delete marchecentral`, puis `cd /opt/marchecentral/app` puis
+  `pm2 start npm --name "marchecentral" -- start`.
+
+**4. Service `rembg` (nettoyage photo IA) inaccessible depuis l'extérieur**
+- Diagnostic : le service systemd tournait correctement en local (`127.0.0.1:8001`)
+  mais le reverse proxy Nginx était mal configuré (404 sur `/health`).
+- Solution : le fichier `.env.local` pointait déjà vers `http://127.0.0.1:8001`, donc
+  aucune action Nginx nécessaire. Communication Next.js → Python entièrement en local,
+  sans exposition publique du port 8001. Architecture optimale (sécurité + performance).
+
+### 🎨 Refonte visuelle V1
+
+**1. Footer professionnel**
+- Ajout d'une section "Notre mission" avec 3 piliers (icônes Lucide pro) :
+  * 100% Gratuit (zéro commission, zéro abonnement)
+  * Apporteur d'affaires (mise en relation avec clients en Afrique)
+  * Agence marketing (promotion des produits vendeurs)
+- Icônes de contact colorées (🔴 adresse, 🟢 téléphone, 🔵 email)
+- Fichier modifié : `src/components/public-footer.tsx`
+
+**2. Carousel publicitaire "magistral"**
+- Format large et immersif (400px mobile, 500px tablette, 600px desktop)
+- Dégradé cinématographique pour lisibilité du texte
+- Animations en cascade (badge, titre, bouton) avec délais progressifs
+- Effet Ken Burns subtil sur l'image de fond (zoom lent)
+- Flèches de navigation en glassmorphism (`backdrop-blur-md`)
+- Optimisation CDN : `fetchPriority="high"` pour l'image active, `loading="lazy"` pour les autres
+- Fichier modifié : `src/components/publicite-carousel.tsx`
+
+**3. Animations d'apparition au scroll (`ScrollReveal`)**
+- Nouveau composant réutilisable basé sur `IntersectionObserver` (API native)
+- Effet fondu + glissement vers le haut au défilement
+- Léger et performant (50 lignes, zéro dépendance externe)
+- Intégré dans `src/app/page.tsx` autour des sections clés
+- Fichiers créés : `src/components/scroll-reveal.tsx`
+- Fichier modifié : `src/app/page.tsx`
+
+**4. Alignement parfait des cartes produits**
+- Problème : prix et bouton "Négocier" désalignés selon la longueur du titre
+- Solution : `flex-1` + `min-h-[2.5rem]` sur le titre + `mt-auto` sur le prix
+- Fichier modifié : `src/components/annonce-card.tsx`
+
+### 🧪 Tentatives annulées (à revisiter plus tard)
+
+**Refonte Hero Section + Grille de catégories**
+- Plusieurs itérations tentées (titre, sous-titre, grille 38 catégories → 8 catégories)
+- Le résultat ne satisfaisait pas pleinement le propriétaire
+- Décision : annuler proprement (`git checkout HEAD -- src/app/page.tsx`) et garder
+  la version actuelle qui fonctionne
+- À reprendre avec une nouvelle approche ultérieurement
+
+### 📋 Liste des features à revoir plus tard
+
+1. Refonte visuelle de la page d'accueil (Hero Section + Grille catégories)
+2. Bandeau de confiance (Trust Badges) avant le footer
+3. Espace vendeur professionnel (dashboard KPIs, notifications, gestion catalogue avancée)
+4. Recherche avec auto-complétion intelligente
+5. Fiche produit enrichie (galerie, description, produits similaires)
+6. Agent IA de négociation (chat médié style NGL, state machine + LLM Groq)
+7. Skeletons / effets de chargement sur les pages clés
+8. Correction du crash de `blakrock-bridge` (285 redémarrages, `SyntaxError`)
+9. Maintenance préventive VPS (monitoring, alertes, redémarrage automatique)
+
+### 🎯 Décisions techniques importantes
+
+- **Compression côté client** retenue (vs serveur) : zéro charge VPS, compatible
+  Supabase gratuit, expérience instantanée
+- **Icônes Lucide** retenues (vs emojis) pour un rendu professionnel et sérieux
+- **ScrollReveal natif** (vs Framer Motion) : zéro dépendance, performance optimale
+- **Communication locale** Next.js ↔ rembg : architecture sécurisée et performante
+
+### 📊 État du VPS après session
+
+- `marchecentral` : ✅ online, 0 redémarrage, 87 Mo RAM
+- `dealer-bridge` : ✅ online, stable
+- `blakrock-bridge` : ⚠️ 285 redémarrages, `SyntaxError: Unexpected number` → à traiter
+- `rembg-service` : ✅ active (systemd), 179 Mo RAM, répond sur `/health`
+- RAM totale VPS : 42% utilisée, 2.7 Go disponibles
