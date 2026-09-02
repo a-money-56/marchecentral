@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CATEGORIES } from "@/lib/categories";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
+import { TrendingUp, Handshake, Megaphone } from "lucide-react";
 
 const ENTREPRISES_PARTENAIRES = [
   "ElecPro SARL",
@@ -18,7 +19,6 @@ const ENTREPRISES_PARTENAIRES = [
 export async function PublicFooter() {
   const admin = createSupabaseAdmin();
 
-  // Récupérer les vraies boutiques vérifiées
   const { data: boutiques } = await admin
     .from("boutiques")
     .select("nom_public, utilisateurs(verifie)")
@@ -31,7 +31,6 @@ export async function PublicFooter() {
     return utilisateur?.verifie === true;
   });
 
-  // Fusionner : vraies boutiques d'abord, puis noms fictifs pour compléter
   const nomsAffiches = [
     ...boutiquesVerifiees.map((b) => b.nom_public),
     ...ENTREPRISES_PARTENAIRES,
@@ -39,39 +38,77 @@ export async function PublicFooter() {
 
   return (
     <footer className="mt-12 border-t border-border bg-gradient-to-b from-card to-muted/20">
-      {/* Barre de confiance avec défilement */}
+      {/* Marquee "Ils nous font confiance" */}
       <div className="border-b border-border/30 bg-muted/10 py-6">
         <div className="mx-auto max-w-7xl px-4">
           <p className="mb-4 text-center text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Ils nous font confiance
           </p>
           <div className="relative overflow-hidden">
-            {/* Gradient fade edges */}
             <div className="pointer-events-none absolute left-0 top-0 z-10 h-full w-16 bg-gradient-to-r from-card to-transparent" />
             <div className="pointer-events-none absolute right-0 top-0 z-10 h-full w-16 bg-gradient-to-l from-card to-transparent" />
-            
-            {/* Marquee animation */}
+
             <div className="flex animate-marquee gap-8 whitespace-nowrap">
-              {[...nomsAffiches, ...nomsAffiches].map(
-                (nom, i) => (
-                  <div
-                    key={i}
-                    className="flex items-center gap-2 rounded-lg bg-card/50 px-4 py-2 shadow-sm transition-all hover:bg-card hover:shadow-md"
-                  >
-                    <div className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
-                      {nom.charAt(0)}
-                    </div>
-                    <span className="text-sm font-medium text-foreground">
-                      {nom}
-                    </span>
+              {[...nomsAffiches, ...nomsAffiches].map((nom, i) => (
+                <div
+                  key={i}
+                  className="flex items-center gap-2 rounded-lg bg-card/50 px-4 py-2 shadow-sm transition-all hover:bg-card hover:shadow-md"
+                >
+                  <div className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
+                    {nom.charAt(0)}
                   </div>
-                ),
-              )}
+                  <span className="text-sm font-medium text-foreground">
+                    {nom}
+                  </span>
+                </div>
+              ))}
             </div>
           </div>
         </div>
       </div>
 
+      {/* Section "Notre mission" — avec icônes Lucide professionnelles */}
+      <div className="border-b border-border/30 bg-gradient-to-r from-primary/5 via-card to-primary/5 py-10">
+        <div className="mx-auto max-w-4xl px-4 text-center">
+          <h3 className="text-2xl font-bold text-foreground md:text-3xl">
+            Achetez tout, vendez partout — <span className="text-primary">en Afrique</span>
+          </h3>
+          <p className="mt-4 text-base text-muted-foreground md:text-lg leading-relaxed">
+            Trouvez tout ce qu'il vous faut, vendez ici et à d'autres clients en Afrique.
+          </p>
+          <div className="mt-6 grid gap-4 sm:grid-cols-3">
+            <div className="rounded-lg bg-card/50 p-4">
+              <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 mx-auto">
+                <TrendingUp className="h-5 w-5 text-primary" />
+              </div>
+              <p className="text-sm font-semibold text-foreground">100% Gratuit</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Zéro commission, zéro abonnement. Pour les acheteurs comme pour les vendeurs.
+              </p>
+            </div>
+            <div className="rounded-lg bg-card/50 p-4">
+              <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 mx-auto">
+                <Handshake className="h-5 w-5 text-primary" />
+              </div>
+              <p className="text-sm font-semibold text-foreground">Apporteur d'affaires</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Nous vous mettons en relation avec des clients en Afrique et au-delà.
+              </p>
+            </div>
+            <div className="rounded-lg bg-card/50 p-4">
+              <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 mx-auto">
+                <Megaphone className="h-5 w-5 text-primary" />
+              </div>
+              <p className="text-sm font-semibold text-foreground">Agence marketing</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Nous faisons la promotion de vos produits pour maximiser vos ventes.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* 4 colonnes principales */}
       <div className="mx-auto max-w-7xl px-4 py-10">
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
           {/* Marque */}
@@ -84,7 +121,6 @@ export async function PublicFooter() {
               Électrique, BTP, plomberie, réseaux & télécom, prestataires et
               locations.
             </p>
-            {/* Badge de confiance */}
             <div className="mt-4 flex items-center gap-2">
               <div className="flex h-8 w-8 items-center justify-center rounded-full bg-green-500/10">
                 <svg
@@ -208,7 +244,7 @@ export async function PublicFooter() {
                   strokeWidth="2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground"
+                  className="mt-0.5 h-4 w-4 shrink-0 text-red-500"
                 >
                   <path d="M20 10c0 7-8 13-8 13s-8-6-8-13a8 8 0 0 1 16 0z" />
                   <circle cx="12" cy="10" r="3" />
@@ -236,7 +272,7 @@ export async function PublicFooter() {
                     strokeWidth="2"
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    className="h-4 w-4 shrink-0 text-muted-foreground"
+                    className="h-4 w-4 shrink-0 text-green-500"
                   >
                     <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
                   </svg>
@@ -254,7 +290,7 @@ export async function PublicFooter() {
                     strokeWidth="2"
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    className="h-4 w-4 shrink-0 text-muted-foreground"
+                    className="h-4 w-4 shrink-0 text-green-500"
                   >
                     <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
                   </svg>
@@ -272,7 +308,7 @@ export async function PublicFooter() {
                     strokeWidth="2"
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    className="h-4 w-4 shrink-0 text-muted-foreground"
+                    className="h-4 w-4 shrink-0 text-blue-500"
                   >
                     <rect width="20" height="16" x="2" y="4" rx="2" />
                     <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />

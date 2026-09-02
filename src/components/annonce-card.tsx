@@ -53,11 +53,11 @@ export function AnnonceCard({ annonce, termeRecherche }: Props) {
         </span>
       </Link>
 
-      {/* Contenu */}
+      {/* Contenu — flex-1 pour prendre toute la hauteur disponible */}
       <div className="flex flex-1 flex-col gap-1 p-4 md:p-5">
         <Link
           href={`/produit/${annonce.id}`}
-          className="line-clamp-2 text-sm font-semibold leading-snug hover:text-primary md:text-base"
+          className="line-clamp-2 min-h-[2.5rem] text-sm font-semibold leading-snug hover:text-primary md:text-base"
         >
           {annonce.nom_produit}
         </Link>
@@ -72,12 +72,16 @@ export function AnnonceCard({ annonce, termeRecherche }: Props) {
             📍 {adresseBoutique}
           </p>
         )}
-        <p className="mt-2 text-base font-bold text-primary md:text-xl">
+        
+        {/* Prix — toujours à la même hauteur grâce à mt-auto */}
+        <p className="mt-auto pt-2 text-base font-bold text-primary md:text-xl">
           {annonce.prix_vente.toLocaleString("fr-FR")} FCFA
         </p>
+        
+        {/* Bouton Négocier — toujours collé en bas */}
         <Link
           href={hrefNegocier}
-          className="mt-3 rounded-lg bg-primary px-4 py-2.5 text-center text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+          className="mt-2 rounded-lg bg-primary px-4 py-2.5 text-center text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
         >
           Négocier
         </Link>

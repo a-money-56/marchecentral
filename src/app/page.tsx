@@ -5,7 +5,8 @@ import { HeroSlideshow } from "@/components/hero-slideshow";
 import { AnnoncesInfiniteGrid } from "@/components/annonces-infinite-grid";
 import { RecommandationsPerso } from "@/components/recommandations-perso";
 import { AnnonceCard } from "@/components/annonce-card";
-import { PubliciteCarousel } from "@/components/publicite-carousel"; // <-- NOUVEL IMPORT
+import { PubliciteCarousel } from "@/components/publicite-carousel";
+import { ScrollReveal } from "@/components/scroll-reveal"; // <-- NOUVEAU IMPORT
 import { createSupabaseServer } from "@/lib/supabase/server";
 import { getDecouverteVendeurs } from "@/modules/catalogue/decouverte-vendeurs";
 
@@ -78,64 +79,71 @@ export default async function HomePage() {
       {slides.length > 0 && <HeroSlideshow slides={slides} />}
 
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8">
-        {/* 1. DÉCOUVERTE VENDEURS */}
+        {/* 1. DÉCOUVERTE VENDEURS (Apparition au scroll) */}
         {decouverte.length > 0 && (
-          <section className="mb-12">
-            <div className="mb-6">
-              <h2 className="text-2xl font-bold">Découvrez nos vendeurs</h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Un produit de chaque boutique vérifiée de la plateforme
-              </p>
-            </div>
-            <VendeursCarousel items={decouverte} />
-          </section>
+          <ScrollReveal delay={100}>
+            <section className="mb-12">
+              <div className="mb-6">
+                <h2 className="text-2xl font-bold">Découvrez nos vendeurs</h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Un produit de chaque boutique vérifiée de la plateforme
+                </p>
+              </div>
+              <VendeursCarousel items={decouverte} />
+            </section>
+          </ScrollReveal>
         )}
 
-        {/* 2. PANNEAU PUBLICITAIRE SPONSORISÉ */}
-        {/* S'affiche uniquement si des publicités sont actives dans la base de données */}
+        {/* 2. PANNEAU PUBLICITAIRE SPONSORISÉ (Déjà animé en interne, pas besoin de ScrollReveal) */}
         <PubliciteCarousel />
 
-        {/* 3. PERSONNALISATION */}
-        <RecommandationsPerso />
+        {/* 3. PERSONNALISATION (Apparition au scroll) */}
+        <ScrollReveal delay={100}>
+          <RecommandationsPerso />
+        </ScrollReveal>
 
-        {/* 4. LES PLUS DEMANDÉS */}
+        {/* 4. LES PLUS DEMANDÉS (Apparition au scroll) */}
         {top.length > 0 && (
-          <section className="mb-12">
-            <div className="mb-6">
-              <h2 className="text-2xl font-bold">🔥 Les plus demandés</h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Les produits qui génèrent le plus de demandes sur la plateforme
-              </p>
-            </div>
-            <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
-              {top.map((a: Annonce) => (
-                <AnnonceCard key={a.id} annonce={a} />
-              ))}
-            </div>
-          </section>
+          <ScrollReveal delay={100}>
+            <section className="mb-12">
+              <div className="mb-6">
+                <h2 className="text-2xl font-bold">🔥 Les plus demandés</h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Les produits qui génèrent le plus de demandes sur la plateforme
+                </p>
+              </div>
+              <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
+                {top.map((a: Annonce) => (
+                  <AnnonceCard key={a.id} annonce={a} />
+                ))}
+              </div>
+            </section>
+          </ScrollReveal>
         )}
 
-        {/* 5. TOUS LES PRODUITS (SCROLL INFINI) */}
-        <section>
-          <div className="mb-6">
-            <h2 className="text-2xl font-bold">Tous les produits</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {total} produit{total > 1 ? "s" : ""} disponible
-              {total > 1 ? "s" : ""} — faites défiler pour charger la suite
-            </p>
-          </div>
-          {initiales.length === 0 ? (
-            <p className="rounded-lg bg-card p-8 text-center text-sm text-muted-foreground">
-              Aucun produit disponible pour le moment. Les annonces des
-              vendeurs vérifiés apparaîtront ici.
-            </p>
-          ) : (
-            <AnnoncesInfiniteGrid
-              initial={initiales}
-              initialHasMore={total > initiales.length}
-            />
-          )}
-        </section>
+        {/* 5. TOUS LES PRODUITS (SCROLL INFINI - INTACT ET FONCTIONNEL) */}
+        <ScrollReveal delay={100}>
+          <section>
+            <div className="mb-6">
+              <h2 className="text-2xl font-bold">Tous les produits</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {total} produit{total > 1 ? "s" : ""} disponible
+                {total > 1 ? "s" : ""} — faites défiler pour charger la suite
+              </p>
+            </div>
+            {initiales.length === 0 ? (
+              <p className="rounded-lg bg-card p-8 text-center text-sm text-muted-foreground">
+                Aucun produit disponible pour le moment. Les annonces des
+                vendeurs vérifiés apparaîtront ici.
+              </p>
+            ) : (
+              <AnnoncesInfiniteGrid
+                initial={initiales}
+                initialHasMore={total > initiales.length}
+              />
+            )}
+          </section>
+        </ScrollReveal>
       </main>
 
       <PublicFooter />
