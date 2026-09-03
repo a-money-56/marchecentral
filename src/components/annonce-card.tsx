@@ -38,7 +38,7 @@ export function AnnonceCard({ annonce, termeRecherche }: Props) {
       >
         {annonce.photo_url ? (
           <img
-            src={annonce.photo_url}
+            src={`${annonce.photo_url}?width=800&format=webp&quality=80`}
             alt={annonce.nom_produit}
             loading="lazy"
             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
