@@ -33,7 +33,7 @@ export default async function NouvelleBoutiquePage() {
                 <h1 className="text-3xl font-black tracking-tight text-foreground md:text-4xl">
                   Développez votre activité avec <span className="text-primary">Marché Central</span>
                 </h1>
-3.                <p className="mt-4 text-lg text-muted-foreground leading-relaxed">
+                <p className="mt-4 text-lg text-muted-foreground leading-relaxed">
                   Rejoignez le réseau de professionnels du BTP, de l'électricité, de la plomberie et des télécoms. 
                   Nous nous occupons de la négociation, du paiement et de la logistique. Vous ne faites que confirmer le stock.
                 </p>
@@ -59,8 +59,6 @@ export default async function NouvelleBoutiquePage() {
                   <strong className="text-foreground">Le modèle Dropshipping Inversé :</strong> 
                   Vous ne payez jamais rien. De-Lect achète votre matériel au prix que vous fixez, et le revend avec sa propre marge. 
                   Vous êtes payé intégralement après chaque vente confirmée.
-                </p>
- is a placeholder for the actual text. I will use the exact text from the prompt.
                 </p>
               </div>
             </div>
