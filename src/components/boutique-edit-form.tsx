@@ -1,75 +1,105 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { createSupabaseClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useRouter } from "next/navigation";
+
+// Les mêmes thèmes que pour la création
+const THEMES_BOUTIQUE = [
+  { id: "bordeaux", nom: "Bordeaux (Automobile / Luxe)", couleur: "#800020" },
+  { id: "bleu_pro", nom: "Bleu Pro (Électricité / Tech)", couleur: "#1E40AF" },
+  { id: "vert", nom: "Vert (BTP / Écologie)", couleur: "#059669" },
+  { id: "orange", nom: "Orange (Plomberie / Artisanat)", couleur: "#EA580C" },
+  { id: "gris", nom: "Gris (Industrie / Quincaillerie)", couleur: "#4B5563" },
+  { id: "noir", nom: "Noir & Or (Prestige)", couleur: "#111827" },
+];
 
 type Props = {
   boutiqueId: string;
-  initial: { nom_public: string; adresse: string | null };
+  initialNom: string;
+  initialAdresse: string | null;
+  initialTheme: string;
 };
 
-export function BoutiqueEditForm({ boutiqueId, initial }: Props) {
+export function BoutiqueEditForm({ boutiqueId, initialNom, initialAdresse, initialTheme }: Props) {
   const router = useRouter();
-  const [nom, setNom] = useState(initial.nom_public);
-  const [adresse, setAdresse] = useState(initial.adresse ?? "");
+  const [nom, setNom] = useState(initialNom);
+  const [adresse, setAdresse] = useState(initialAdresse || "");
+  const [theme, setTheme] = useState(initialTheme || "#1E40AF");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
 
-  async function submit(e: FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
     setMessage("");
 
-    const res = await fetch("/api/vendeur/boutique", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ nom_public: nom, adresse }),
-    });
-    const data = await res.json();
+    const supabase = createSupabaseClient();
+    const { error } = await supabase
+      .from("boutiques")
+      .update({
+        nom_public: nom.trim(),
+        adresse: adresse.trim() || null,
+        theme_couleur: theme,
+      })
+      .eq("id", boutiqueId);
 
-    if (!res.ok) {
-      setMessage(data?.error ?? "Erreur");
+    if (error) {
+      setMessage(`Erreur : ${error.message}`);
     } else {
-      setMessage("Boutique mise à jour ✔");
-      router.refresh();
+      setMessage("✅ Boutique mise à jour avec succès !");
+      router.refresh(); // Rafraîchit les données côté serveur
     }
     setLoading(false);
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4">
-      <div className="space-y-2">
-        <label htmlFor="nom_public" className="text-sm font-medium">
-          Nom public de la boutique *
-        </label>
-        <Input
-          id="nom_public"
-          value={nom}
-          onChange={(e) => setNom(e.target.value)}
-          required
-        />
+    <form onSubmit={handleSubmit} className="space-y-6">
+      <div className="space-y-4">
+        <div className="space-y-2">
+          <label className="text-sm font-medium">Nom public de la boutique</label>
+          <Input value={nom} onChange={(e) => setNom(e.target.value)} required />
+        </div>
+        <div className="space-y-2">
+          <label className="text-sm font-medium">Adresse / Localisation</label>
+          <Input value={adresse} onChange={(e) => setAdresse(e.target.value)} />
+        </div>
+      </div>
+
+      {/* Sélecteur de Thème */}
+      <div className="space-y-3 rounded-xl border border-border/50 bg-muted/30 p-4">
+        <label className="text-sm font-bold text-foreground">Identité visuelle (Thème)</label>
         <p className="text-xs text-muted-foreground">
-          Ce nom est visible publiquement sur Marché Central et dans la
-          recherche.
+          Cette couleur sera utilisée pour votre page vitrine publique.
         </p>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {THEMES_BOUTIQUE.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTheme(t.couleur)}
+              className={`flex items-center gap-2 rounded-lg border-2 p-2 transition-all ${
+                theme === t.couleur ? "border-primary ring-2 ring-primary/20 scale-[1.02]" : "border-border hover:border-primary/50"
+              }`}
+            >
+              <div className="h-6 w-6 rounded-full shadow-sm" style={{ backgroundColor: t.couleur }} />
+              <span className="text-xs font-medium text-foreground truncate">{t.nom.split(" (")[0]}</span>
+            </button>
+          ))}
+        </div>
       </div>
-      <div className="space-y-2">
-        <label htmlFor="adresse" className="text-sm font-medium">
-          Adresse (visible publiquement)
-        </label>
-        <Input
-          id="adresse"
-          value={adresse}
-          onChange={(e) => setAdresse(e.target.value)}
-          placeholder="Ex. Douala, Akwa"
-        />
-      </div>
-      <Button type="submit" disabled={loading}>
-        {loading ? "Enregistrement…" : "Enregistrer"}
+
+      <Button type="submit" disabled={loading} className="w-full">
+        {loading ? "Mise à jour..." : "Enregistrer les modifications"}
       </Button>
-      {message && <p className="text-sm text-muted-foreground">{message}</p>}
+
+      {message && (
+        <p className={`text-center text-sm font-medium ${message.includes("Erreur") ? "text-destructive" : "text-green-600"}`}>
+          {message}
+        </p>
+      )}
     </form>
   );
 }

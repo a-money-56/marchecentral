@@ -1613,3 +1613,34 @@ tout en stabilisant les bugs remontés par les premiers utilisateurs.
 - `blakrock-bridge` : ⚠️ 285 redémarrages, `SyntaxError: Unexpected number` → à traiter
 - `rembg-service` : ✅ active (systemd), 179 Mo RAM, répond sur `/health`
 - RAM totale VPS : 42% utilisée, 2.7 Go disponibles
+
+
+
+
+
+
+
+
+
+
+
+
+## [2026-09-02] — Refonte Page Publique Boutique & Optimisation CDN
+
+**Objectif :** Offrir une vitrine professionnelle, épurée et adaptative pour les boutiques, en particulier les prestataires de services, tout en garantissant des performances optimales sur mobile.
+
+### ✅ Améliorations réalisées
+
+**1. Page publique de boutique (`/boutique/[id]`) entièrement refondue**
+- **Design Premium** : Header immersif avec motif de fond subtil, typographie impactante et cartes de statistiques avec icônes et effet de verre.
+- **Adaptabilité métier (V1)** : Détection heuristique des catégories "Services" (Plomberie, Électricité, Location, etc.) pour afficher dynamiquement un bloc de réassurance dédié expliquant le processus spécifique à ces prestataires.
+- **Animations modernes** : Intégration de `ScrollReveal` avec délais en cascade pour une apparition fluide et professionnelle de la grille de produits.
+- **Responsive parfait** : Grille optimisée (2 cols mobile, 3 tablette, 4 desktop) avec espacements cohérents.
+
+**2. Optimisation CDN des images (Supabase)**
+- Mise en place de la transformation d'images à la volée via les paramètres d'URL (`?width=800&format=webp&quality=80`).
+- Impact : Réduction drastique du poids des images (x5 à x10), chargement instantané sur les réseaux mobiles, sans coût supplémentaire (CDN Fastly inclus).
+
+### 📋 Prochaines étapes
+- Valider l'ajout d'un champ `type_activite` explicite en base de données pour remplacer la détection heuristique à moyen terme.
+- Poursuivre l'enrichissement des fiches produits individuelles (galerie, descriptions détaillées).
