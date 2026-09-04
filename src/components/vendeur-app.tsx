@@ -382,7 +382,12 @@ export function VendeurApp({
                       )}
                     </div>
                   </div>
-                  <BoutiqueEditForm boutiqueId={boutique.id} initialNom={boutique.nom_public} initialAdresse={boutique.adresse} initialTheme={null} />
+                  <BoutiqueEditForm
+                    boutiqueId={boutique.id}
+                    initialNom={boutique.nom_public}
+                    initialAdresse={boutique.adresse ?? null}
+                    initialTheme={(boutique as any).theme_couleur ?? null}
+                  />
                 </CardContent>
               </Card>
             )}

@@ -20,7 +20,7 @@ type Props = {
   boutiqueId: string;
   initialNom: string;
   initialAdresse: string | null;
-  initialTheme: string;
+  initialTheme: string | null; // <-- DOIT ÊTRE string | null
 };
 
 export function BoutiqueEditForm({ boutiqueId, initialNom, initialAdresse, initialTheme }: Props) {

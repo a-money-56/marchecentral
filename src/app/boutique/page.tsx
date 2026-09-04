@@ -25,7 +25,7 @@ export default async function BoutiquePage() {
 
   const { data: boutique } = await admin
     .from("boutiques")
-    .select("id, nom_public, adresse")
+    .select("id, nom_public, adresse, theme_couleur") // <-- AJOUT DE theme_couleur ICI
     .eq("utilisateur_id", user.id)
     .single();
 
