@@ -30,10 +30,10 @@ export default async function RecherchePage({ searchParams }: Props) {
 
   // 1. Catégories pour le filtre
   const { data: rowsCategories } = await supabase.from("annonces").select("categorie").eq("disponible", true);
-  const listeCategories = Array.from(new Set((rowsCategories ?? []).map((r) => r.categorie).filter(Boolean))).sort();
+  const listeCategories = Array.from(new Set((rowsCategories ?? []).map((r: any) => r.categorie).filter(Boolean))).sort();
 
-  // 2. Recherche des BOUTIQUES
-  let boutiquesList = [];
+  // 2. Recherche des BOUTIQUES (Typage explicite ajouté ici pour corriger l'erreur TS)
+  let boutiquesList: any[] = [];
   if (searchQuery.length > 0) {
     const { data: boutiquesData } = await admin
       .from("boutiques")
@@ -89,7 +89,7 @@ export default async function RecherchePage({ searchParams }: Props) {
                 <Label htmlFor="categorie">Catégorie</Label>
                 <select id="categorie" name="categorie" defaultValue={categorie ?? "toutes"} className={selectClass}>
                   <option value="toutes">Toutes</option>
-                  {listeCategories.map((c) => (<option key={c} value={c}>{c}</option>))}
+                  {listeCategories.map((c: any) => (<option key={c} value={c}>{c}</option>))}
                 </select>
               </div>
               <div>
