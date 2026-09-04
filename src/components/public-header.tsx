@@ -46,8 +46,13 @@ export function PublicHeader() {
             </div>
           </Link>
 
+          {/* CORRECTION ICI : Suspense autour de SearchBar (Desktop) */}
           <div className="hidden flex-1 justify-center md:flex">
-            <SearchBar />
+            <Suspense fallback={
+              <div className="h-10 w-full rounded-l-lg border border-r-0 border-input bg-muted animate-pulse" />
+            }>
+              <SearchBar />
+            </Suspense>
           </div>
 
           <Link
@@ -58,14 +63,18 @@ export function PublicHeader() {
           </Link>
         </div>
 
+        {/* CORRECTION ICI : Suspense autour de SearchBar (Mobile) */}
         <div className="mt-3 md:hidden">
-          <SearchBar />
+          <Suspense fallback={
+            <div className="h-10 w-full rounded-l-lg border border-r-0 border-input bg-muted animate-pulse" />
+          }>
+            <SearchBar />
+          </Suspense>
         </div>
       </div>
 
       <nav className="border-t border-zinc-800 bg-black">
         <div className="mx-auto max-w-7xl px-4 py-2.5 md:py-3">
-          {/* SUSPENSE BOUNDARY dans un Composant Serveur (recommandation officielle Next.js) */}
           <Suspense fallback={
             <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1 md:gap-3 md:pb-0">
               <div className="h-9 w-24 rounded-full bg-zinc-800 animate-pulse" />
