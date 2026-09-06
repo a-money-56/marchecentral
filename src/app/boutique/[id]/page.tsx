@@ -15,7 +15,7 @@ export default async function BoutiquePubliquePage({ params }: Props) {
   const { id } = await params;
   const admin = createSupabaseAdmin();
 
-  // 1. Récupération avec le NOUVEAU champ secteur_activite
+  // IMPORTANT : Récupérer secteur_activite ET photo_1_url
   const { data: boutique } = await admin
     .from("boutiques")
     .select("id, nom_public, adresse, theme_couleur, secteur_activite, photo_1_url, utilisateurs(verifie, nom_entreprise_ou_personne)")
@@ -28,13 +28,15 @@ export default async function BoutiquePubliquePage({ params }: Props) {
   if (!utilisateur?.verifie) notFound();
 
   const couleurTheme = boutique.theme_couleur || "#1E40AF";
+  
+  // LOGIQUE CRITIQUE : Utiliser le champ secteur_activite
   const secteur = boutique.secteur_activite || 'vente_materiel';
   const estPrestataireService = secteur !== 'vente_materiel';
 
-  // 2. Récupération des annonces
+  // Récupération des annonces COMPLÈTES (avec description)
   const { data: annonces } = await admin
     .from("annonces")
-    .select("id, nom_produit, marque, photo_url, categorie, prix_vente, boutiques(nom_public, adresse)")
+    .select("id, nom_produit, marque, photo_url, categorie, prix_vente, description, boutiques(nom_public, adresse)")
     .eq("boutique_id", boutique.id)
     .eq("disponible", true)
     .order("created_at", { ascending: false });
@@ -46,7 +48,7 @@ export default async function BoutiquePubliquePage({ params }: Props) {
     <div className="flex min-h-screen flex-col bg-muted">
       <PublicHeader />
 
-      {/* Header simplifié pour les services, immersif pour les produits */}
+      {/* Header classique UNIQUEMENT pour les boutiques de vente de matériel */}
       {!estPrestataireService && (
         <div className="relative border-b border-border overflow-hidden" style={{ background: `linear-gradient(135deg, ${couleurTheme}15 0%, hsl(var(--background)) 50%, ${couleurTheme}25 100%)` }}>
           <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:32px_32px]" />
@@ -79,13 +81,6 @@ export default async function BoutiquePubliquePage({ params }: Props) {
                       <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Produits</p>
                     </CardContent>
                   </Card>
-                  <Card className="min-w-[120px] border-border/50 bg-card/80 backdrop-blur-sm shadow-sm">
-                    <CardContent className="flex flex-col items-center justify-center p-4">
-                      <Layers className="mb-2 h-6 w-6" style={{ color: couleurTheme }} />
-                      <p className="text-2xl font-black text-foreground">{categoriesUniques.length}</p>
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Catégories</p>
-                    </CardContent>
-                  </Card>
                 </div>
               </div>
             </ScrollReveal>
@@ -96,43 +91,35 @@ export default async function BoutiquePubliquePage({ params }: Props) {
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-10">
         <ScrollReveal delay={100}>
           {estPrestataireService ? (
-  <BoutiqueVitrineService 
-    boutique={boutique as any} 
-    categories={categoriesUniques} 
-    couleurTheme={couleurTheme} 
-    secteurActivite={secteur}
-    annonces={list as any} // <-- AJOUTÉ : on passe les annonces complètes
-  />
-) : (
-
-            // AFFICHAGE CLASSIQUE CATALOGUE PRODUITS
-            <>
-              {list.length === 0 ? (
-                <div className="flex flex-col items-center justify-center rounded-2xl bg-card p-16 text-center shadow-sm border border-border/50">
-                  <Package className="mb-4 h-12 w-12 text-muted-foreground/50" />
-                  <h3 className="text-lg font-semibold text-foreground">Aucun produit disponible</h3>
+            // VITRINE SERVICE (Location, Déménagement, Prestataire, Salle)
+            <BoutiqueVitrineService 
+              boutique={boutique as any} 
+              categories={categoriesUniques} 
+              couleurTheme={couleurTheme} 
+              secteurActivite={secteur}
+              annonces={list as any}
+            />
+          ) : (
+            // CATALOGUE CLASSIQUE
+            list.length === 0 ? (
+              <div className="flex flex-col items-center justify-center rounded-2xl bg-card p-16 text-center">
+                <Package className="mb-4 h-12 w-12 text-muted-foreground/50" />
+                <h3 className="text-lg font-semibold text-foreground">Aucun produit disponible</h3>
+              </div>
+            ) : (
+              <>
+                <div className="mb-8">
+                  <h2 className="text-2xl font-bold text-foreground">Catalogue de {boutique.nom_public}</h2>
                 </div>
-              ) : (
-                <>
-                  <div className="mb-8 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                      <h2 className="text-2xl font-bold text-foreground">Catalogue de {boutique.nom_public}</h2>
-                      <p className="text-sm text-muted-foreground mt-1">Explorez les produits disponibles.</p>
-                    </div>
-                    <Badge variant="outline" className="w-fit px-4 py-1.5 text-sm font-medium">
-                      {list.length} produit{list.length > 1 ? "s" : ""} en ligne
-                    </Badge>
-                  </div>
-                  <div className="grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
-                    {list.map((a, index) => (
-                      <ScrollReveal key={a.id} delay={index * 50}>
-                        <AnnonceCard annonce={a} />
-                      </ScrollReveal>
-                    ))}
-                  </div>
-                </>
-              )}
-            </>
+                <div className="grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
+                  {list.map((a, index) => (
+                    <ScrollReveal key={a.id} delay={index * 50}>
+                      <AnnonceCard annonce={a} />
+                    </ScrollReveal>
+                  ))}
+                </div>
+              </>
+            )
           )}
         </ScrollReveal>
       </main>
