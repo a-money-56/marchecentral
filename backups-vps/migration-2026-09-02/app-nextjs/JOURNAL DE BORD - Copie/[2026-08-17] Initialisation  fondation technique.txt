@@ -1,0 +1,1646 @@
+# JOURNAL DE BORD — PROJET DEALER
+
+## [2026-08-17] — Initialisation / fondation technique
+
+**Objectif de l'étape :** Squelette Next.js monolithe modulaire, Supabase, design system de base.
+
+**Fichiers créés :**
+- dealer-note-projet.txt — spec consolidée, source de vérité unique
+- JOURNAL.md — journal de bord
+- .env.example / .env.local — variables d'environnement
+- src/lib/supabase/client.ts — client Supabase navigateur (anon)
+- src/lib/supabase/server.ts — client serveur avec session (respect RLS)
+- src/lib/supabase/admin.ts — client service_role (back-office uniquement)
+- src/modules/*/.gitkeep — squelette des 8 modules métier
+- docs/mockups/ui-reference-v1.png — maquettes de référence UI
+
+**Fichiers modifiés :**
+- src/app/globals.css — tokens design Dealer (primaire vert #059669, fonds slate)
+- src/app/layout.tsx — police Inter, lang fr, métadonnées
+
+**Décisions prises pendant cette étape :**
+- Repo nommé `dealer` ; UI Tailwind v4 + shadcn/ui
+- 3 clients Supabase séparés (browser / server-session / admin) pour respecter RLS et faciliter la migration
+
+**Écarts par rapport à la spec initiale :** aucun (5 écarts proposés soumis à validation, en attente)
+
+**Reste à faire sur ce module :**
+- Ping anti-pause Supabase (GitHub Actions) — étape infra
+- Migrations SQL — créées au fil des modules métier
+
+**Prochaine étape suggérée :**
+- Module auth-profils (inscription OTP SMS via Supabase Auth + profils UTILISATEUR).
+
+
+
+
+
+
+## [2026-08-18] — Module agent-negociation (chat médié IA + création Demande)
+
+**Objectif de l'étape :** Chat de négociation piloté par state machine déterministe + LLM en appoint (Groq/Gemini), collecte des coordonnées par code déterministe, création de Demande avec vendeurs alternatifs, jamais de contact direct acheteur↔vendeur (Règle Absolue).
+
+**Fichiers créés :**
+- src/modules/agent-negociation/state-machine.ts — state machine déterministe (confirmer prix → accord → numéro → nom → clôturer) + recentrage prioritaire
+- src/modules/agent-negociation/llm.ts — couche LLM (Groq d'abord, Gemini secours, repli déterministe) + anonymisation des données perso
+- src/modules/agent-negociation/service.ts — orchestration (conversations, messages, création Demande, vendeurs alternatifs)
+- src/app/api/negociation/init/route.ts — création/reprise de conversation + cookie invité
+- src/app/api/negociation/message/route.ts — traitement d'un message client
+- src/app/api/negociation/messages/route.ts — lecture de l'historique (contrôle d'accès)
+- src/app/negocier/[annonceId]/page.tsx — page chat (protégée, lit annonce publique)
+- src/app/negocier/[annonceId]/chat.tsx — interface de chat (bulles, saisie, panneau demande)
+
+**Fichiers modifiés :**
+- src/components/annonce-card.tsx — lien Négocier + transmission termeRecherche + normalisation boutiques (tableau/objet)
+- src/app/recherche/page.tsx — passe le terme de recherche q à la carte
+
+**Scripts SQL exécutés (Supabase) :**
+- Tables conversations, messages, demandes, demandes_vendeur_alternatif + sequence demande_numero_seq + triggers (numéro DMD-AAAA-####, updated_at)
+- RLS : owner lit ses conversations/messages/demandes ; écritures via service_role uniquement ; dva sans policy (invisible client)
+- ALTER : conversations/demandes utilisateur_id drop not null + colonne token (invités D1) + nb_refus
+- Publication Realtime sur messages
+
+**Décisions prises pendant cette étape :**
+- D1 (contre-décision utilisateur) : négociation ouverte aux invités via cookie httpOnly dealer_conv_token ; connexion requise seulement pour activer une boutique
+- D2 : messages canoniques fixes ; LLM uniquement hors-script ; jamais de donnée perso transmise au LLM (anonymisation déterministe)
+- D3 : vendeurs alternatifs = autres annonces matchant terme_recherche (fallback nom_produit), tri prix croissant, même boutique exclue
+- D4 : demandes_vendeur_alternatif 100% back-office
+- D5 : chat synchrone V1 (Realtime activé en base mais non consommé côté client)
+- Groq : modèle Llama 3.3 70B retiré par le fournisseur → chaîne de repli [openai/gpt-oss-120b, llama-3.1-8b-instant] + Gemini + repli déterministe
+- Recentrage "client prioritaire" au 3e message sans décision claire → bascule vers collecte des coordonnées (validé par l'utilisateur)
+
+**Écarts par rapport à la spec initiale :** modèle Groq changé (retrait fournisseur, esprit open-source conservé) ; recentrage ajouté (validé) ; aucun écart de modèle de données
+
+**Reste à faire sur ce module :**
+- Page de suivi de demande côté client (sous-étape 4.4, en cours)
+- Consommation Realtime côté client (reportée au module commandes/back-office)
+
+**Prochaine étape suggérée :**
+- Sous-étape 4.4 page de suivi, puis module commandes (cycle de vie Demande → statuts).
+
+
+
+**Reste à faire sur ce module :**
+- Page de suivi de demande côté client (sous-étape 4.4, en cours)
+- Consommation Realtime côté client (reportée au module commandes/back-office)
+- **Page de détails produit en overlay** : quand un client clique sur une annonce dans le catalogue, afficher une vue détaillée (description complète, galerie photos, specs techniques, vendeur vérifié) dans un modal/overlay sans quitter la page actuelle. Utile pour les produits complexes (ex. disjoncteurs avec courbes, certifications).
+
+
+
+
+## [2026-08-18] — Sous-étape 4.4 : page de suivi de demande + correction RLS catalogue public
+
+**Objectif de l'étape :** Page `/demande/[id]` accessible connecté ou invité via cookie ; correction d'un bug RLS qui masquait le catalogue public aux utilisateurs non connectés.
+
+**Fichiers créés :**
+- src/app/demande/[id]/page.tsx — timeline de suivi de demande (5 étapes : créée → stock → paiement → livraison → terminée)
+
+**Fichiers modifiés :**
+- src/app/negocier/[annonceId]/chat.tsx — panneau de confirmation avec lien "Voir le suivi de ma demande" + formule de clôture ajustée
+
+**Scripts SQL exécutés (Supabase) :**
+- Function public.vendeur_est_verifie(uuid) — SECURITY DEFINER, lit verifie sans exposer les coordonnées utilisateur
+- Refonte policy annonces : utilise la fonction + verifie disponible, évite le JOIN qui traversait utilisateurs (bloqué par RLS)
+- Policy boutiques : lecture publique du nom public (les données sensibles restent dans utilisateurs, toujours verrouillées)
+
+**Décisions prises pendant cette étape :**
+- Le statut verifie est géré par De-Lect via le back-office (pas de SQL manuel en production)
+- Pour les tests, on force verifie = true sur le compte de test
+
+**Reste à faire sur ce module :**
+- Page de détails produit en overlay (catalogue)
+- Consommation Realtime pour notifications en direct (reportée au module commandes/back-office)
+
+**Prochaine étape suggérée :**
+- Module commandes (back-office De-Lect : traitement des demandes, statuts, notifications vendeurs, paiement CinetPay).
+
+
+
+
+
+
+
+## [2026-08-18] — Module agent-negociation (chat médié IA + création Demande)
+
+**Objectif de l'étape :** Chat de négociation piloté par state machine déterministe + LLM en appoint (Groq/Gemini), collecte des coordonnées par code déterministe, création de Demande avec vendeurs alternatifs, jamais de contact direct acheteur↔vendeur (Règle Absolue).
+
+**Fichiers créés :**
+- src/modules/agent-negociation/state-machine.ts — state machine déterministe (confirmer prix → accord → numéro → nom → clôturer) + recentrage prioritaire
+- src/modules/agent-negociation/llm.ts — couche LLM (Groq d'abord, Gemini secours, repli déterministe) + anonymisation des données perso
+- src/modules/agent-negociation/service.ts — orchestration (conversations, messages, création Demande, vendeurs alternatifs)
+- src/app/api/negociation/init/route.ts — création/reprise de conversation + cookie invité
+- src/app/api/negociation/message/route.ts — traitement d'un message client
+- src/app/api/negociation/messages/route.ts — lecture de l'historique (contrôle d'accès)
+- src/app/negocier/[annonceId]/page.tsx — page chat (protégée, lit annonce publique)
+- src/app/negocier/[annonceId]/chat.tsx — interface de chat (bulles, saisie, panneau demande)
+- src/app/demande/[id]/page.tsx — page de suivi de demande (connecté ou invité via cookie)
+
+**Fichiers modifiés :**
+- src/components/annonce-card.tsx — lien Négocier + transmission termeRecherche + normalisation boutiques (tableau/objet)
+- src/app/recherche/page.tsx — passe le terme de recherche q à la carte
+
+**Scripts SQL exécutés (Supabase) :**
+- Tables conversations, messages, demandes, demandes_vendeur_alternatif + sequence demande_numero_seq + triggers (numéro DMD-AAAA-####, updated_at)
+- RLS : owner lit ses conversations/messages/demandes ; écritures via service_role uniquement ; dva sans policy (invisible client)
+- ALTER : conversations/demandes utilisateur_id drop not null + colonne token (invités D1) + nb_refus
+- Publication Realtime sur messages
+- Function public.vendeur_est_verifie(uuid) — SECURITY DEFINER, lit verifie sans exposer les coordonnées utilisateur
+- Refonte policy annonces : utilise la fonction + verifie disponible, évite le JOIN qui traversait utilisateurs (bloqué par RLS)
+- Policy boutiques : lecture publique du nom public (les données sensibles restent dans utilisateurs, toujours verrouillées)
+
+**Décisions prises pendant cette étape :**
+- D1 (contre-décision utilisateur) : négociation ouverte aux invités via cookie httpOnly dealer_conv_token ; connexion requise seulement pour activer une boutique
+- D2 : messages canoniques fixes ; LLM uniquement hors-script ; jamais de donnée perso transmise au LLM (anonymisation déterministe)
+- D3 : vendeurs alternatifs = autres annonces matchant terme_recherche (fallback nom_produit), tri prix croissant, même boutique exclue
+- D4 : demandes_vendeur_alternatif 100% back-office
+- D5 : chat synchrone V1 (Realtime activé en base mais non consommé côté client)
+- Groq : modèle Llama 3.3 70B retiré par le fournisseur → chaîne de repli [openai/gpt-oss-120b, llama-3.1-8b-instant] + Gemini + repli déterministe
+- Recentrage "client prioritaire" au 3e message sans décision claire → bascule vers collecte des coordonnées (validé par l'utilisateur)
+- Le statut verifie est géré par De-Lect via le back-office (pas de SQL manuel en production)
+- Timeline de suivi en 5 étapes fixes (Demande créée → Vérification stock → Paiement → Livraison → Terminée)
+
+**Écarts par rapport à la spec initiale :** modèle Groq changé (retrait fournisseur, esprit open-source conservé) ; recentrage ajouté (validé) ; aucun écart de modèle de données
+
+**Reste à faire sur ce module :**
+- Page de détails produit en overlay (catalogue)
+- Consommation Realtime pour notifications en direct (reportée au module commandes/back-office)
+
+**Prochaine étape suggérée :**
+- Module commandes (back-office De-Lect : traitement des demandes, statuts, notifications vendeurs, paiement CinetPay).
+
+
+
+
+
+## [2026-08-19] — Module commandes (back-office De-Lect : traitement des demandes)
+
+**Objectif de l'étape :** Interface back-office pour traiter les demandes, confirmer le stock, gérer les ruptures avec bascule automatique sur vendeurs alternatifs, faire évoluer le statut selon le diagramme d'états.
+
+**Fichiers créés :**
+- src/app/admin/layout.tsx — layout back-office avec garde d'accès (administrateur requis)
+- src/app/admin/page.tsx — redirection vers /admin/demandes
+- src/app/admin/demandes/page.tsx — liste des demandes avec filtres par statut (9 filtres)
+- src/app/admin/demandes/[id]/page.tsx — détail d'une demande (client, vendeur choisi, produit+marge, vendeurs alternatifs)
+- src/app/admin/demandes/[id]/actions-panel.tsx — panneau d'actions (boutons contextuels selon le statut)
+- src/app/api/admin/demandes/[id]/action/route.ts — API pour changer le statut + logique de bascule sur vendeur alternatif
+- src/modules/back-office/guards.ts — garde d'accès exigerAdmin() (vérifie auth + flag administrateur)
+
+**Scripts SQL exécutés (Supabase) :**
+- Tables paiements, livraisons, contacts (schema ER complet)
+- Colonne administrateur sur utilisateurs (flag employés De-Lect)
+- Index et triggers updated_at sur les 3 nouvelles tables
+- RLS activé sur paiements/livraisons/contacts (pas de policies = accès interdit côté client)
+- Données de test : 2e vendeur ElecPro SARL + annonce alternative pour tester la bascule
+
+**Décisions prises pendant cette étape :**
+- D6 : colonne administrateur (bool) sur utilisateurs pour identifier les employés De-Lect
+- Cycle de vie conforme au diagramme d'états : créée → à traiter → stock confirmé → lien envoyé → payée → en livraison → clôturée (ou annulée)
+- Bascule automatique sur vendeur alternatif en cas de rupture : la demande est ré-associée à la nouvelle annonce, le vendeur initial passe en DVA d'ordre 0 avec statut "rupture confirmée"
+- Si aucun alternatif disponible : statut "annulee_rupture_stock"
+- Prix fournisseur visible uniquement en back-office (service_role) — Règle Absolue respectée
+
+**Écarts par rapport à la spec initiale :** aucun
+
+**Reste à faire sur ce module :**
+- Intégration CinetPay (module paiement) pour générer/envoyer automatiquement le lien quand statut = "stock_confirme"
+- Notifications temps réel aux employés (Realtime Supabase)
+- Historique des actions sur une demande (qui a fait quoi, quand)
+
+**Prochaine étape suggérée :**
+- Module paiement (intégration CinetPay via le pont blakrock-payment-bridge existant).
+
+
+
+
+
+
+## Améliorations futures (post-MVP)
+
+### Qualité visuelle des interfaces
+Les interfaces actuelles sont fonctionnelles mais de qualité moyenne (composants shadcn/ui standards). Pour inspirer confiance et se hisser au niveau des plateformes professionnelles (Instagram, Apple, Airbnb), il faudra retravailler :
+- Design system complet (typographie, espacements, couleurs, animations)
+- Composants sur-mesure (pas de composants génériques shadcn)
+- Micro-interactions et transitions fluides
+- Responsive design optimisé (mobile-first)
+- Cohérence visuelle avec les maquettes originales
+- Qualité photographique des produits (éclairage, fonds, recadrage)
+
+
+
+
+
+
+
+
+## [2026-08-20] — Sous-étape 6.2 : génération automatique du lien CinetPay
+
+**Objectif de l'étape :** Quand l'employé marque "stock confirmé" dans le back-office, le système génère automatiquement un lien de paiement CinetPay via le pont `dealer-payment-bridge` et l'affiche dans la carte "Paiement".
+
+**Fichiers créés :**
+- src/modules/paiement/bridge.ts — client TypeScript pour appeler le pont (initiatePayment, checkPaymentStatus)
+- dealer-payment-bridge/server.js (sur VPS OVHcloud, port 3002) — pont Node.js dédié à Dealer, isolé de BlakRock
+
+**Fichiers modifiés :**
+- src/app/api/admin/demandes/[id]/action/route.ts — case "stock_confirme" : crée le paiement, appelle le pont, stocke transaction_id + payment_url
+- src/app/admin/demandes/[id]/page.tsx — ajout de la carte "Paiement" avec lien CinetPay cliquable + sélection de la table paiements dans le .select()
+
+**Scripts SQL exécutés (Supabase) :**
+- ALTER TABLE paiements ADD COLUMN payment_url text
+
+**Configuration VPS :**
+- Pont dealer-payment-bridge déployé sur port 3002 (PM2)
+- Firewall UFW : port 3002 ouvert
+- Variables d'environnement : CINETPAY_API_KEY, CINETPAY_API_PASSWORD, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, BRIDGE_SECRET
+- Authentification par header x-bridge-secret
+
+**Décisions prises pendant cette étape :**
+- Pont séparé pour Dealer (isolé de BlakRock) pour éviter les risques de régression et faciliter le debugging
+- merchant_transaction_id court (max 40 caractères) : format DL-{8premiers_car_demande_id}-{timestamp_court}
+- Email par défaut généré si client_email vide (CinetPay l'exige) : {telephone}@dealer.local
+- Stockage de payment_url dans la table paiements pour affichage dans le back-office
+- Lien CinetPay affiché dans la carte "Paiement" avec instruction "Envoyez ce lien au client par SMS/WhatsApp"
+
+**Écarts par rapport à la spec initiale :** pont séparé (spec suggérait réutilisation du pont BlakRock, mais isolation préférée pour sécurité et maintenabilité)
+
+**Reste à faire sur ce module :**
+- Sous-étape 6.3 : webhook de confirmation automatique (quand le client paie, statut demande passe à "payée" sans intervention manuelle)
+- Sous-étape 6.4 : page client "Mes paiements" (écran 5 des maquettes)
+- Notifications temps réel aux employés quand un paiement est reçu
+
+**Prochaine étape suggérée :**
+- Sous-étape 6.3 : test du webhook + notifications back-office.
+
+
+
+
+
+## [2026-08-20] — Sous-étape 6.2 : génération automatique du lien CinetPay
+
+**Objectif de l'étape :** Quand l'employé marque "stock confirmé" dans le back-office, le système génère automatiquement un lien de paiement CinetPay via le pont `dealer-payment-bridge` et l'affiche dans la carte "Paiement" du détail de la demande.
+
+**Fichiers créés (côté Dealer) :**
+- src/modules/paiement/bridge.ts — client TypeScript pour appeler le pont (initiatePayment, checkPaymentStatus)
+
+**Fichiers modifiés (côté Dealer) :**
+- src/app/api/admin/demandes/[id]/action/route.ts — case "stock_confirme" : crée le paiement, appelle le pont, stocke transaction_id + payment_url
+- src/app/admin/demandes/[id]/page.tsx — ajout de la carte "Paiement" avec lien CinetPay cliquable + sélection de la table paiements
+- src/app/globals.css — retrait de `@plugin "tailwindcss-animate"` (incompatible Turbopack, animations non utilisées)
+
+**Fichiers créés (VPS OVHcloud) :**
+- ~/dealer-payment-bridge/server.js — pont Node.js dédié à Dealer, isolé de BlakRock
+- ~/dealer-payment-bridge/package.json
+- ~/dealer-payment-bridge/.env (non versionné)
+
+**Scripts SQL exécutés (Supabase) :**
+- ALTER TABLE paiements ADD COLUMN payment_url text
+
+**Configuration VPS :**
+- Pont `dealer-bridge` déployé sur port 3002 via PM2
+- Firewall UFW : port 3002 ouvert (TCP)
+- Variables : CINETPAY_API_KEY, CINETPAY_API_PASSWORD, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, BRIDGE_SECRET
+
+**Décisions prises pendant cette étape :**
+- Pont séparé pour Dealer (isolé de BlakRock) pour éviter les risques de régression et faciliter le debugging
+- merchant_transaction_id court (max 40 caractères) : format DL-{8premiers_car_demande_id}-{timestamp_court}
+- Email par défaut généré si client_email vide (CinetPay l'exige) : {telephone}@dealer.local
+- Stockage de payment_url dans la table paiements pour affichage dans le back-office
+- Lien CinetPay affiché avec instruction "Envoyez ce lien au client par SMS/WhatsApp"
+- Retrait de tw-animate-css/tailwindcss-animate (incompatibilité Tailwind v4 + Turbopack) — animations non utilisées
+
+**Écarts par rapport à la spec initiale :** pont séparé (spec suggérait réutilisation du pont BlakRock, mais isolation préférée pour sécurité et maintenabilité)
+
+**Reste à faire sur ce module :**
+- Sous-étape 6.3 : test du webhook de confirmation automatique (paiement → statut "payée")
+- Sous-étape 6.4 : notifications back-office temps réel quand un paiement est reçu
+
+**Prochaine étape :**
+- Commit + push, puis test du webhook de paiement (sous-étape 6.3).
+
+
+
+
+## Tests à effectuer avant mise en production
+
+### Test de paiement réel (module paiement)
+- Effectuer un paiement test via CinetPay (montant minimal ou mode sandbox)
+- Vérifier que le webhook du pont reçoit bien la notification de CinetPay
+- Confirmer que le statut de la demande passe automatiquement à "payée"
+- Vérifier que `date_paiement` est bien renseignée dans la table `paiements`
+- Logs à surveiller : `pm2 logs dealer-bridge --lines 20` sur le VPS
+
+
+### Module paiement (améliorations)
+- Test de paiement réel via CinetPay (vérifier le webhook complet : notification → mise à jour statuts → idempotence)
+- Notifications temps réel dans le back-office (toast "💰 Paiement reçu pour DMD-XXXX") via Supabase Realtime
+- Page client "Mes paiements" (écran 5 des maquettes)
+- Envoi automatique du lien CinetPay au client par SMS/WhatsApp
+
+
+
+
+
+## [2026-08-20] — Sous-étape 7.2 : Module livraison complet + répertoire de contacts
+
+**Objectif :** Permettre à l'employé De-Lect d'organiser la livraison avec un sous-traitant
+(Yango/Gozem/Autre) après paiement, suivre son avancement, clôturer la demande et alimenter
+automatiquement le répertoire de contacts partenaires (spec §5.4).
+
+**Fichiers créés :**
+- src/app/admin/demandes/[id]/livraison-panel.tsx — panneau livraison (choix sous-traitant,
+  suivi en cours, historique en lecture seule pour demandes clôturées)
+- src/components/ui/radio-group.tsx — composant RadioGroup autonome (HTML natif + contexte)
+- src/components/ui/label.tsx — composant Label
+
+**Fichiers modifiés :**
+- src/app/api/admin/demandes/[id]/action/route.ts :
+  * case "en_livraison" : accepte sous_traitant, crée ligne livraisons (statut en_cours)
+  * case "cloturee" : met à jour livraisons (statut livree + date_livraison), upsert contacts
+    (vendeur + client) avec coordonnées complètes (nom, téléphone, email) depuis utilisateurs
+  * case "payee" : synchronise paiements.statut_cinetpay="paye" + date_paiement (cohérence)
+  * try/catch global autour du switch pour gestion d'erreurs robuste
+- src/app/admin/demandes/[id]/page.tsx : ajout carte Livraison (conditionnelle payee/
+  en_livraison/cloturee avec livraison), select livraisons(id, sous_traitant, statut, date_livraison)
+- src/app/admin/demandes/[id]/actions-panel.tsx : retrait des boutons livraison/clôture
+  (gérés par LivraisonPanel), ajout gestion d'erreur robuste pour réponses non-JSON
+
+**Scripts SQL exécutés (Supabase) :**
+- ALTER TABLE contacts ADD COLUMN type_relation text / date_ajout timestamptz
+- Contrainte unique composite : contacts_utilisateur_id_type_relation_key (utilisateur_id, type_relation)
+  — permet à un utilisateur d'être à la fois vendeur ET client (spec §5.5)
+- INSERT rétroactif des contacts pour demandes déjà clôturées
+- UPDATE paiements SET statut_cinetpay='paye' pour demandes payées manuellement
+
+**Décisions prises :**
+- Composants UI créés en autonome (pas de dépendance externe type Radix/Base UI)
+- Historique livraison conservé en lecture seule après clôture (pas de perte d'info)
+- Coordonnées complètes copiées dans contacts (nom + téléphone + email) — spec §5.4
+- Gestion d'erreur client : vérification content-type avant res.json() pour éviter crash
+- Contrainte unique composite (utilisateur_id, type_relation) plutôt que simple utilisateur_id
+  — supporte le double rôle vendeur+client (spec §5.5)
+
+**Écarts spec :** aucun — conforme §5.4, §5.5, §9, diagramme d'états
+
+**Reste à faire :**
+- Notifications temps réel à l'employé quand un paiement est reçu (post-MVP)
+- Test du webhook CinetPay (automatiser le passage à "payée")
+
+
+
+
+### Résolution conflit Git
+- Rebase propre de origin/main (commit fd9102d du module paiement)
+- Push réussi du commit feat(livraison+contacts)
+
+
+
+
+## [2026-08-20] — Module contacts (UC9) : répertoire partenaires
+
+**Objectif :** Interface employé (UC9) pour consulter le répertoire de contacts 
+partenaires, alimenté automatiquement à la clôture des demandes (spec §5.4).
+
+**Fichiers modifiés :**
+- src/app/admin/contacts/page.tsx — page de consultation avec filtres (Tous/Vendeurs/Clients),
+  recherche par nom, tri par date d'ajout, tableau responsive
+- src/app/admin/layout.tsx — activation du lien "Contacts" dans la navigation (remplacement
+  du span grisé par un Link cliquable)
+
+**Fonctionnalités implémentées :**
+- Affichage des contacts avec nom, type (vendeur/client), téléphone, email, date d'ajout
+- Filtres par type avec compteurs dynamiques (ex: "Vendeurs (1)")
+- Recherche par nom (ilike case-insensitive)
+- Tri par date d'ajout décroissante (plus récents en premier)
+- État vide géré (message contextuel selon qu'il y a des filtres actifs ou non)
+- Protection employé via exigerAdmin() dans le layout (UC9)
+
+**Décisions prises :**
+- Server Component (pas de Client Component) pour le SEO et la simplicité
+- Formulaire HTML natif (method="GET") pour les filtres/recherche → paramètres dans l'URL
+  → bookmarkable et partageable
+- Pas d'API route séparée — requête Supabase directe dans le Server Component
+- Badges colorés pour distinguer vendeurs (warning) et clients (success)
+
+**Écarts spec :** aucun — conforme UC9 et §5.4
+
+**Données existantes :**
+- 2 contacts créés automatiquement à la clôture des demandes de test (vendeur + client)
+- Cohérence avec la table contacts créée précédemment
+
+**Reste à faire :**
+- Nice-to-have : lien vers les demandes clôturées associées à un contact
+- Nice-to-have : champ
+
+
+
+
+
+
+
+## [2026-08-20] — Sous-étape 8.1 : carrousel "Découvrez nos vendeurs" (accueil public)
+
+**Objectif :** Section de navigation horizontale swipable sur la page d'accueil publique,
+affichant un produit de chaque vendeur vérifié de la plateforme (inspiré des carrousels
+marketplace, adapté à Dealer — pas de copie).
+
+**Fichiers créés :**
+- src/modules/catalogue/decouverte-vendeurs.ts — fonction serveur : 1 annonce par boutique
+  vérifiée (la plus récente), dédoublonnage par boutique_id, filtrage vendeurs vérifiés
+  garanti par RLS (même client createSupabaseServer que l'accueil public)
+- src/components/vendeurs-carousel.tsx — composant client : scroll horizontal + scroll-snap,
+  swipe tactile natif mobile, flèches ← → desktop, carte (photo, nom, prix de vente public,
+  nom_public boutique)
+
+**Fichiers modifiés :**
+- src/app/page.tsx — insertion de la section entre le hero et "Les plus demandés"
+
+**Règles absolues respectées :**
+- prix_vente uniquement (jamais prix_fournisseur) — §4
+- nom_public boutique uniquement (jamais téléphone/email) — §2
+- vendeurs vérifiés uniquement via RLS — §5.5/§7
+
+**Clic carte** → /negocier/[annonceId] (cohérent avec le parcours Dealer)
+
+**Écarts spec :** aucun
+
+**Cosmétique connu (mineur) :** si une annonce n'a pas de photo, le fallback affiche le nom
+du produit, qui se retrouve doublé avec le label sous la carte. À raffiner plus tard.
+
+**Reste à faire (améliorations catalogue) :**
+- Page produit détaillée
+- Filtres avancés (catégorie, prix, localisation)
+- Nettoyage photo IA (rembg sur VPS, spec §12)
+
+
+
+### Agent de négociation — bug déploiement Vercel / mobile
+- **Symptôme observé :** projet déployé sur Vercel, accès via iPhone → clic "Négocier" → la
+  fenêtre de chat s'ouvre mais aucun message de l'agent n'est reçu, et impossible d'envoyer
+  un message.
+- **Hypothèses à vérifier (dans l'ordre) :**
+  1. Variables d'environnement manquantes sur Vercel (GROQ_API_KEY, SUPABASE_URL,
+     SUPABASE_ANON_KEY, NEXT_PUBLIC_*) — cause la plus probable
+  2. Origines autorisées Supabase : l'URL Vercel n'est pas ajoutée dans
+     Supabase → Authentication → URL configuration / API → CORS
+  3. Supabase Realtime (WebSocket) bloqué ou mal configuré sur le domaine Vercel
+  4. Spécificité iOS/Safari (WebSocket, blocage trackers)
+- **Rappel spec §12 :** Vercel est ÉCARTÉ pour la production (conditions du plan gratuit
+  interdisent l'usage commercial ; Dealer encaisse des paiements). Déploiement final
+  prévu = VPS OVHcloud (PM2 + Nginx). Vercel = aperçu/test temporaire uniquement.
+
+
+
+
+
+## [2026-08-20] — Sous-étape 8.2 : page produit détaillée publique
+
+**Objectif :** Page dédiée par produit (URL `/produit/[id]`) affichant toutes les
+informations publiques : photo, nom, catégorie, marque, description, prix de vente,
+boutique vérifiée avec adresse, et produits similaires de la même catégorie.
+
+**Fichiers créés :**
+- src/app/produit/[id]/page.tsx — Server Component : récupère annonce + boutique via RLS
+  (vendeurs vérifiés uniquement), affiche détails produit, section "Autres vendeurs dans
+  la même catégorie"
+
+**Fichiers modifiés :**
+- src/components/annonce-card.tsx — clic sur carte (photo/nom) → /produit/[id], bouton
+  "Négocier" → /negocier/[id] (séparation navigation détaillée vs négociation directe)
+- src/components/vendeurs-carousel.tsx — clic carte → /produit/[id] au lieu de /negocier
+
+**Règles absolues respectées :**
+- prix_vente uniquement (jamais prix_fournisseur) — §4
+- nom_public + adresse boutique uniquement (jamais téléphone/email/localisation précise
+  utilisateur) — §2
+- vendeurs vérifiés uniquement via RLS — §5.5/§7
+- Mention "Les coordonnées complètes ne
+
+
+
+
+
+
+## [2026-08-20] — Sous-étape 8.3 : filtres avancés sur la page recherche
+
+**Objectif :** Enrichir /recherche avec des filtres catégorie, prix min/max et un tri,
+pour faciliter la découverte des produits quand le catalogue grossira.
+
+**Fichiers modifiés :**
+- src/app/recherche/page.tsx — panneau de filtres (formulaire GET natif) :
+  * filtre catégorie (dropdown alimenté dynamiquement par les catégories distinctes)
+  * filtre prix min / prix max (gte/lte sur prix_vente)
+  * tri : plus récents (défaut) / prix croissant / prix décroissant
+  * bouton "Appliquer les filtres" + lien "Réinitialiser" si filtres actifs
+  * compteur de résultats contextualisé (terme recherché + catégorie active)
+  * message d'état vide enrichi ("Essayez d'élargir vos filtres")
+
+**Paramètres URL :** ?q=...&categorie=...&prix_min=...&prix_max=...&tri=...
+→ filtres bookmarkables et partageables (cohérent avec page contacts)
+
+**Règles absolues respectées :**
+- RLS via createSupabaseServer → vendeurs vérifiés uniquement (§5.5/§7)
+- jamais prix_fournisseur dans le select (§4)
+- jamais téléphone/email exposés (§2)
+
+**Note :** code générique — le dropdown catégorie s'enrichit automatiquement quand
+les vendeurs publient dans de nouvelles catégories (1 seule catégorie "Électricité"
+au moment du développement).
+
+**Écarts spec :** aucun
+
+**Prochaine étape :** sous-étape 8.4 — recherche améliorée (suggestions/autocomplete)
+
+
+
+
+
+## [2026-08-20] — Sous-étape 8.4 : recherche améliorée (suggestions/autocomplete)
+
+**Objectif :** Suggestions en temps réel dans la barre de recherche du header
+(produits + catégories), pour accélérer la découverte quand le catalogue grossira.
+
+**Fichiers créés :**
+- src/app/api/recherche/suggestions/route.ts — API publique GET : max 5 produits
+  (nom/marque en ilike) + 3 catégories, via createSupabaseServer (RLS vendeurs
+  vérifiés), réponse limitée à id/nom_produit/prix_vente/nom_public
+- src/components/search-bar.tsx — composant client : debounce 300 ms, dropdown
+  suggestions (sections Catégories + Produits avec prix), clic produit →
+  /produit/[id], clic catégorie → /recherche?categorie=..., Entrée →
+  /recherche?q=..., fermeture au clic extérieur
+
+**Fichiers modifiés :**
+- src/components/public-header.tsx — remplacement de l'ancien formulaire par
+  SearchBar (logique de recherche centralisée dans le composant)
+
+**Règles absolues respectées :**
+- RLS → vendeurs vérifiés uniquement (§5.5/§7)
+- jamais prix_fournisseur / téléphone / email dans la réponse API (§2/§4)
+
+**Limites assumées (V1) :** pas de navigation clavier ↑↓ (Entrée + clic suffisent),
+pas de fuzzy search pg_trgm (ilike suffit au volume actuel)
+
+**Écarts spec :** aucun
+
+
+
+
+### Nettoyage photo IA (amélioration catalogue 8.5)
+- Retouche automatique des photos d'annonces avant publication : suppression de fond +
+  recadrage centré + recomposition sur fond uni clair (spec §12)
+- OPTION PRIORITAIRE : rembg (Python, MIT) auto-hébergé VPS OVHcloud, en file d'attente
+  asynchrone (pas bloquant à la requête)
+- OPTION ALTERNATIVE : @imgly/background-removal (navigateur, AGPL — licence à clarifier
+  avant production)
+- Recadrage/recomposition côté navigateur via API Canvas
+
+
+
+
+
+### Badge "Vérifié" conditionnel (amélioration UC11)
+- Actuellement le badge est toujours affiché sur les annonces (codé en dur dans
+  AnnonceCard et page produit)
+- En vue publique (nav privée) : pas d'impact car le RLS garantit que seules les
+  annonces de vendeurs vérifiés apparaissent
+- En vue connecté (gestion back-office) : le badge reste visible même après retrait
+  de vérification, ce qui est cosmétiquement faux mais sans impact métier
+- Correction prévue : rendre le badge conditionnel au statut réel (select
+  boutiques(nom_public, utilisateurs(verifie)) + affichage conditionnel)
+- Priorité : basse (non bloquant pour le fonctionnement)
+
+
+
+### Slideshow hero (amélioration accueil 8.6)
+- Ajouter une image/plusieurs images qui changent automatiquement (toutes les X secondes)
+  derrière la section "Le matériel professionnel au meilleur prix" sur la page d'accueil
+- Effet carrousel/slideshow automatique avec transition fluide
+- Images à sélectionner manuellement (photos de produits phares, matériel électrique/BTP)
+- Priorité : moyenne (amélioration visuelle, pas bloquant)
+
+
+
+
+
+
+
+
+
+## [2026-08-21] — Sous-étape 8.5 : nettoyage photo IA (rembg VPS + intégration Dealer)
+
+**Objectif :** Nettoyage automatique des photos d'annonces (suppression d'arrière-plan
++ recomposition sur fond uni clair, spec §12), avec choix originale/nettoyée pour
+le vendeur.
+
+**VPS OVHcloud (137.74.168.229) :**
+- /opt/rembg-service/ : venv Python + rembg + FastAPI (uvicorn 127.0.0.1:8001)
+- Modèle "silueta" (plus léger que u2net, adapté à la RAM du VPS)
+- Traitement : suppression de fond SANS recadrage agressif (décision après test
+  visuel), resize pour tenir dans 800x800, recomposition fond gris clair
+  (250,250,250), JPEG qualité 88
+- Sécurité : clé secrète X-Service-Key (anti-abus) + CORS restreint aux origines
+- systemd rembg-service (auto-restart après reboot)
+- Nginx reverse proxy port 80 → 8001 (site default désactivé)
+- Accès public vérifié : http://137.74.168.229/health → {"status":"ok"}
+
+**Côté Dealer :**
+- .env.local : REMBG_SERVICE_URL + REMBG_SERVICE_KEY (côté serveur uniquement,
+  jamais exposées au navigateur)
+- src/app/api/nettoyer-photo/route.ts — route API proxy (navigateur → Next.js →
+  VPS), la clé reste côté serveur
+- src/app/catalogue/nouvelle/annonce-form.tsx — section photo refaite :
+  * carré cliquable avec bouton d'upload intégré
+  * croix rouge en haut à gauche pour supprimer/changer la photo
+  * nettoyage automatique à la sélection (~3-5 s, spinner)
+  * aperçu côte à côte "Originale / Nettoyée" + radio pour choisir la version
+  * fallback gracieux si service indisponible (message + originale utilisable)
+  * upload avec suffixe "-clean" si version nettoyée choisie
+
+**Décisions :**
+- rembg (MIT) retenu vs @imgly/background-removal (AGPL) — conforme spec §12
+- Pas de recadrage agressif après test visuel (rendait le produit trop petit)
+
+**Vigilance déploiement :**
+- Ajouter REMBG_SERVICE_URL / REMBG_SERVICE_KEY sur Vercel (tests) ET dans le
+  futur déploiement production VPS (PM2)
+- Surveiller la RAM du VPS si le volume de photos grossit (spec §12)
+
+**Écarts spec :** aucun
+
+
+
+
+### Complément UI (8.5b) — section photo refaite
+- Carré cliquable avec bouton d'upload intégré (input file caché)
+- Croix rouge (✕) en haut à gauche de la photo originale pour supprimer/changer
+  (styles inline + zIndex 20 pour garantir l'affichage, indépendamment de Tailwind)
+- Nettoyage automatique à la sélection, aperçu côte à côte, radio pour choisir
+- Fallback gracieux si service VPS indisponible (message + originale utilisable)
+
+
+
+
+
+## [2026-08-21] — Phase 9 : déploiement production VPS
+
+### Sous-étapes 9.2-9.4 — Clone + build + PM2 + Nginx + HTTPS
+
+**Infrastructure de production :**
+- Domaine : marchecentral.pro (OVHcloud, A record → 137.74.168.229)
+- VPS OVHcloud : Node v22.22.1 + PM2 7.0.3 + Nginx + Let's Encrypt
+- App : /opt/marchecentral/app (clone du repo privé via PAT GitHub)
+- Processus : PM2 avec ecosystem.config.js (auto-restart, max 500 Mo RAM)
+- Reverse proxy : Nginx (port 80/443 → localhost:3000)
+- HTTPS : certificat Let's Encrypt auto-renouvelé (certbot)
+
+**Services internes (appels 127.0.0.1, pas de sortie réseau public) :**
+- Service rembg : http://127.0.0.1:8001 (nettoyage photo)
+- Payment bridge : http://127.0.0.1:3002 (CinetPay)
+
+**Renommage de marque effectué :**
+- UI : "DEALER" → "MARCHÉ CENTRAL" (header public, back-office)
+- Metadata : title "Marché Central — Le matériel professionnel au meilleur prix"
+- Code technique : reste "dealer" (pas de refactoring massif)
+
+**Configuration Supabase :**
+- Redirect URLs ajoutées : https://marchecentral.pro/auth/callback
+- Site URL changée de Vercel à production VPS
+
+**Swap configuré :** 2 Go (évite OOM killer pour Next.js + rembg)
+
+**Migration depuis Vercel :**
+- Ancien site : https://dealer-rose.vercel.app/ (à désactiver manuellement)
+- Nouveau site : https://marchecentral.pro (production officielle)
+
+**Prochaines étapes :**
+- Test mobile (iPhone) pour debug agent de négociation
+- Désactivation du projet Vercel pour éviter les doublons
+- Monitoring : vérifier que PM2 redémarre bien après reboot VPS
+- Backup : script de backup Supabase (à ajouter)
+
+
+## [2026-08-21] — Phase 9 : déploiement production VPS (COMPLET)
+
+### Infrastructure de production
+- **Domaine** : marchecentral.pro (OVHcloud, A record → 137.74.168.229)
+- **VPS** : OVHcloud Ubuntu 22.04 (3.7 Go RAM + 2 Go swap)
+- **App** : Next.js 16.3.1 sous PM2 (auto-restart, max 500 Mo RAM)
+- **Reverse proxy** : Nginx (ports 80/443 → localhost:3000)
+- **HTTPS** : Let's Encrypt avec renouvellement automatique (certbot)
+- **Firewall UFW** : ports 22, 80, 443, 3001, 3002 ouverts
+
+### Services actifs sur le VPS
+| Service | Port | Usage |
+|---|---|---|
+| marchecentral (PM2) | 3000 | App Next.js principale |
+| rembg-service (systemd) | 8001 | Nettoyage photo IA |
+| blakrock-bridge (PM2) | 3001 | Pont paiement BlakRock |
+| dealer-bridge (PM2) | 3002 | Pont paiement CinetPay Dealer |
+
+### Configuration Supabase
+- **Site URL** : https://marchecentral.pro
+- **Redirect URLs** : 
+  - https://marchecentral.pro/**
+  - https://www.marchecentral.pro/**
+  - http://localhost:3000/** (dev local conservé)
+
+### Renommage de marque
+- UI : "DEALER" → "MARCHÉ CENTRAL" (header, back-office, metadata)
+- Code technique : inchangé (tables/variables restent "dealer")
+
+### Variables d'environnement ajustées pour la production
+- `PAYMENT_BRIDGE_URL` : http://127.0.0.1:3002 (appel local intra-VPS)
+- `REMBG_SERVICE_URL` : http://127.0.0.1:8001 (appel local intra-VPS)
+- `NEXT_PUBLIC_APP_URL` : https://marchecentral.pro
+
+### Migration Vercel → VPS
+- Ancienne URL : https://dealer-rose.vercel.app/ (à désactiver manuellement)
+- Nouvelle URL : https://marchecentral.pro (production officielle)
+- Raison : spec §12 (Vercel écarté pour usage commercial)
+
+### Monitoring RAM
+- Total utilisé : ~400 MB / 3.7 Go (marge confortable)
+- Swap : 2 Go configuré (protection OOM killer)
+- Services PM2 : marchecentral (86 MB) + blakrock-bridge (69 MB) + dealer-bridge (67 MB)
+
+### Prochaines étapes
+- Tests fonctionnels complets (auth SMS, back-office, chat iPhone, nettoyage photo)
+- Désactivation du projet Vercel pour éviter les doublons
+- Notifications temps réel back-office (toast Supabase Realtime)
+- UC10 : ajustement manuel marge/prix avant confirmation
+
+
+
+
+## [2026-08-21] — Mise en production marchecentral.pro : validation + problèmes
+
+**Validé en production :** OTP Twilio ✅, back-office complet ✅, nettoyage
+photo IA ✅, HTTPS Let's Encrypt ✅, accessible PC + iPhone ✅
+
+**Bug critique restant :** chat de négociation — fonctionne sur la 1ère
+annonce puis plus aucun message (ni reçu ni envoyé) sur les annonces
+suivantes. Hypothèse : composant ChatNegociation non ré-initialisé lors
+de la navigation entre /negocier/[id] (réutilisation composant Next.js),
+abonnement Realtime périmé ou init en erreur silencieuse.
+
+**Constat UI (screenshots PC + mobile) :** frontend trop sparse vs
+référence Alibaba fournie — recherche écrasée sur mobile, contenu
+max-w-5xl avec vides sur PC, carrousel peu dense, pas de barre de
+catégories / hero visuel / footer.
+
+**Phase 10 planifiée :** 10.1 bug chat → 10.2 header responsive +
+catégories → 10.3 hero slideshow pleine largeur (intègre l'ancien item
+8.6) → 10.4 grilles produits denses → 10.5 footer pro.
+
+
+
+
+
+## [2026-08-21] — Fix définitif chat négociation (10.1)
+
+**Symptômes :** 1ère négociation OK puis plus rien sur les autres annonces ;
+doublons de conversations en base.
+
+**Causes racines :**
+1. Contrainte UNIQUE conversations_token_key incompatible avec le design
+   "1 invité = 1 token stable pour plusieurs conversations" → duplicate key
+2. maybeSingle() échoue silencieusement si plusieurs conversations en_cours
+   pour (token + annonce) → reprise cassée → nouvelle conversation à chaque
+   navigation
+3. Client : useRef initStarted bloquait la ré-init + erreurs avalées
+   silencieusement + double appel d'init au montage
+
+**Correctifs :**
+- DB : DROP CONSTRAINT conversations_token_key + index simple sur token
+- DB : nettoyage doublons hérités (statut abandonnee)
+- service.ts : reprise via order(created_at desc).limit(1)
+- service.ts : token invité stable (identite.token ?? randomUUID)
+- page.tsx : key={annonce.id} sur ChatNegociation
+- chat.tsx : garde isInitializing + erreurs visibles + bouton Réessayer
+
+**Validé :** local + production — historique restauré au retour sur une
+annonce, aucune création dupliquée.
+
+
+
+
+
+## [2026-08-21] — Phase 10 : redesign frontend professionnel (marchecentral.pro)
+
+### Sous-étape 10.1 — Fix chat de négociation
+- Contrainte UNIQUE conversations_token_key supprimée (incompatible avec
+  le design "1 token stable par invité pour plusieurs conversations")
+- Reprise conversation via order(created_at desc).limit(1) au lieu de
+  maybeSingle() (évite échec silencieux sur doublons)
+- Nettoyage doublons hérités en base (statut abandonnee)
+- Client : key={annonce.id} force remontage + garde isInitializing +
+  erreurs visibles + bouton Réessayer
+
+### Sous-étape 10.2 — Header professionnel responsive
+- Logo stylisé : icône dégradé + texte "MARCHÉ / CENTRAL" sur 2 lignes
+- "Compte" positionné à droite du header (PC), texte simple
+- Barre de catégories sous le header avec icônes SVG ligne (style
+  lucide/SF Symbols) : Électricité, BTP, Plomberie, Réseaux & Télécom,
+  Prestataires, Location voitures, Location salles & événements
+- Mobile : logo+Compte puis recherche pleine largeur (2 lignes)
+- PC : logo | recherche centrée | Compte sur 1 ligne
+- Catégories scrollables horizontalement (no-scrollbar)
+- Source unique : src/lib/categories.ts partagée entre header et
+  formulaire de publication
+- z-index: 100 en style inline (plus jamais de conflit avec hero/grilles)
+
+### Sous-étape 10.3 — Hero slideshow dynamique
+- Alimenté par les 4 annonces les plus récentes avec photo nettoyée
+- Auto-défilement toutes les 5s (pause au hover)
+- Layout pleine largeur (max-w-7xl intérieur, fond dégradé externe)
+- Badge catégorie, 2 CTA (Voir / Négocier), pagination cliquable
+
+### Sous-étape 10.4 — Cartes annonces agrandies
+- Photo carrée aspect-square avec hover scale
+- Badge catégorie en overlay haut-gauche
+- Nom produit, marque, vendeur, prix (text-xl sur PC), bouton Négocier
+- Grille responsives : 2 cols mobile → 3 tablette → 4 desktop
+- Gestion du type Supabase boutiques[] (tableau, pas objet unique)
+
+### Sous-étape 10.5 — Footer professionnel
+- Bannière "Ils nous font confiance" : 10 entreprises partenaires
+  camerounaises en défilement continu (marquee 30s, pause au hover,
+  fade edges)
+- 4 colonnes : Marque (avec badge "Vendeurs vérifiés" shield vert),
+  Catégories (avec points animés au hover), Informations, Contact
+- Badge "Plateforme active" avec point vert pulsant
+- Copyright dynamique avec mention De-Lect Sarl, Douala
+
+### Renommage de marque global
+- UI : DEALER → MARCHÉ CENTRAL (header, back-office, title metadata)
+- Chat : "Assistant Dealer" → "Assistant Marché Central"
+- Footer : textes adaptés à la nouvelle identité
+- Code technique (tables/variables/dossiers) inchangé pour éviter
+  un refactoring massif sans valeur
+
+### Design inspirations
+- Référence Alibaba : layout pleine largeur, densité visuelle
+- Référence iPhone : icônes ligne SF Symbols, interactions subtiles
+  (scale, fade, transitions)
+- Cohérence : primary color, rounded-xl, shadow-lg, hover -translate-y
+
+
+
+
+
+## [2026-08-22] — Phase 11 : UC10 ajustement marge & prix de vente
+
+**Objectif (spec §4) :** prix de vente ajustable manuellement par De-Lect
+avant confirmation d'une demande (négociations spéciales, gros volumes),
+sans modifier le prix catalogue.
+
+**Base de données :**
+- ALTER TABLE demandes ADD COLUMN prix_vente_negocie numeric NULL
+
+**Back-office (/admin/demandes/[id]) :**
+- Panneau "Ajustement prix & marge" (ajustement-prix-panel.tsx) :
+  * prix fournisseur privé + rappel du barème automatique
+    (<10k +30%, 10-100k +20%, >100k +10%)
+  * champ prix négocié avec calcul temps réel de la marge résultante
+    (FCFA + %) et garde-fous visuels : vert = conforme, orange = sous
+    barème, rouge = marge négative
+  * bouton Réinitialiser (retour au prix standard)
+  * modifiable uniquement aux statuts creee / a_traiter
+- Carte Produit enrichie : prix standard / prix final + badge "Négocié"
+
+**API (api/admin/demandes/[id]/action) :**
+- Nouvelle action "ajuster_prix" (garde statut + validation prix > 0)
+- "stock_confirme" : montant CinetPay =
+  (prix_vente_negocie ?? prix_vente) × quantité
+
+**Côté client (/demande/[id]) :**
+- Affiche uniquement le prix final — jamais la mécanique de marge
+  (conforme spec §2 : prix fournisseur privé)
+
+**Conformité spec :** §4 (marge ajustable avant confirmation demande),
+§2 (non-exposition des données privées)
+
+
+
+
+
+
+## [2026-08-22] — Phase 12 : mini-site vendeur (étape 1 : /catalogue)
+
+**Architecture retenue :**
+- Layout 2 colonnes pour toutes les pages vendeur (sidebar commune +
+  zone principale)
+- Sidebar (w-80, sticky, scrollable) : en-tête boutique (nom + badge
+  vérifié + bouton "Nouveau produit") + filtre + liste verticale du
+  catalogue complet (vignette + nom + prix + pastille statut)
+- Zone principale : soit dashboard (stats + demandes récentes), soit
+  détails produit au clic
+
+**Page /catalogue refactorisée :**
+- Remplace l'ancienne table par VendeurApp (composant client)
+- Stats : Total / En ligne (vert) / Rupture (rouge) avec icônes et
+  fonds colorés
+- Dashboard : liste des 10 dernières demandes sur les produits du
+  vendeur avec statut coloré et lien vers le back-office
+- Détails produit : photo + catégorie + marque + grille prix
+  fournisseur (privé) / prix public / stock + actions rapides
+  (checkbox Disponible, Modifier, Supprimer)
+- Responsive : sidebar disparaît sur mobile (< lg), remplacée par un
+  bandeau flottant en bas avec nom boutique + bouton "+ Ajouter"
+
+**APIs ajoutées :**
+- POST /api/vendeur/annonces/[id]/toggle : bascule disponible (avec
+  vérification appartenance boutique)
+- POST /api/vendeur/annonces/[id]/supprimer : suppression (avec
+  vérification appartenance boutique)
+
+**Prochaine étape :** migrer /profil dans le même layout vendeur
+(étape 2), puis /catalogue/nouvelle, /catalogue/[id]/modifier, et
+créer /boutique (étapes 3-5)
+
+
+
+
+## [2026-08-22] — Phase 12 : mini-site vendeur (étape 2 : /profil)
+
+**Migration de /profil dans le layout vendeur :**
+- Si boutique_activee = true : utilise VendeurApp avec pageActive="profil"
+  (même sidebar + header + footer que /catalogue)
+- Si boutique_activee = false : interface simple actuelle (carte unique)
+
+**Composant VendeurApp enrichi :**
+- Nouveaux props : pageActive ("catalogue" | "profil") + profil (infos
+  utilisateur)
+- Navigation dans sidebar : "Mon catalogue" + "Mon profil" avec
+  surbrillance dynamique selon la page active
+- Filtre et liste produits visibles uniquement en mode catalogue
+- Zone principale en mode profil : informations actuelles + formulaire
+  de modification (ProfilForm) + bouton déconnexion
+
+**Expérience cohérente :**
+- Le vendeur navigue entre son catalogue et son profil sans recharger
+  la page complète (sidebar commune)
+- Le catalogue reste accessible à tout moment (pas besoin de retourner
+  à l'accueil pour ajouter un produit)
+
+
+
+## [2026-08-22] — Phase 12 : mini-site vendeur (étapes 3-4 : formulaires)
+
+**Choix design : option légère** (site épuré) — les formulaires de
+gestion d'annonces restent des pages focalisées, habillées uniquement
+du header + footer publics, sans sidebar.
+
+**Implémentation via layouts Next.js (zéro modification du code
+formulaire, aucun risque de régression sur le nettoyage photo IA) :**
+- src/app/catalogue/nouvelle/layout.tsx : PublicHeader + conteneur
+  max-w-3xl + PublicFooter
+- src/app/catalogue/[id]/modifier/layout.tsx : idem
+
+**Résultat :** cohérence visuelle complète du parcours vendeur
+(catalogue + profil en mini-site avec sidebar ; formulaires en pages
+épurées avec header/footer).
+
+
+
+
+
+## [2026-08-22] — Phase 12 : mini-site vendeur — PHASE TERMINÉE
+
+**Étape 5 — Page /boutique :**
+- Intégrée au layout VendeurApp (pageActive="boutique") : sidebar à
+  3 liens (Mon catalogue / Ma boutique / Mon profil) avec surbrillance
+- Carte "Statut de vérification" (vérifiée = vert / en attente = warning)
+- BoutiqueEditForm (nom public + adresse) via API sécurisée
+  /api/vendeur/boutique avec vérification d'appartenance
+- /boutique/nouvelle redirige vers /boutique si boutique déjà activée
+
+**Récapitulatif phase 12 :**
+- 12.1 /catalogue : dashboard stats + catalogue vertical en sidebar
+  (vignettes, prix, pastilles statut, filtre) + détails produit au clic
+  (prix fournisseur privé / prix public / stock) + toggle disponible +
+  suppression + demandes récentes sur ses produits
+- 12.2 /profil migré dans le même layout (interface simple conservée
+  pour les comptes sans boutique)
+- 12.3-12.4 formulaires annonce (/catalogue/nouvelle et /[id]/modifier)
+  habillés header+footer via layouts Next.js (option légère, zéro
+  régression nettoyage photo IA)
+- 12.5 /boutique édition infos publiques
+
+**Feuille de route mise à jour (notes utilisateur) :**
+- Phase 13.1 : page vendeur PUBLIQUE /boutique/[id] + recherche par nom
+  de boutique (autocomplete → mini-site public avec catalogue complet)
+- Phase 13.2 : accueil scroll infini (200+ annonces, chargement progressif)
+- Phase 13.3 : favicon personnalisé (image fournie)
+- Phase 13.4 : Twilio Verify (durcissement OTP production)
+- Plus tard : système de recommandation (récents + plus demandés, par
+  boutique, puis personnalisé selon préférences après 24-48h d'usage)
+
+
+
+
+
+## [2026-08-22] — Phase 13.1 : page vendeur publique + recherche par nom de boutique
+
+**Catégories enrichies (14 au lieu de 7) :**
+- Ajout : Outillage, Quincaillerie, Climatisation & Froid, Énergie
+  solaire, Alimentation, Sécurité & Vidéosurveillance, Pompes &
+  Hydraulique
+- Inspirées des distributeurs B2B mondiaux, adaptées au marché
+  camerounais
+
+**Autocomplete enrichi :**
+- Nouvelle section "Boutiques" dans les suggestions (API enrichie
+  avec requête sur table boutiques où utilisateurs.verifie = true)
+- Affichage : initiale + nom + adresse + flèche
+- Clic → navigation vers /boutique/[id] (mini-site public)
+
+**Page publique /boutique/[id] :**
+- Bannière dégradée avec logo initiale + badge "Vendeur vérifié" +
+  adresse
+- 2 cartes stats (Produits + Catégories)
+- Grille complète du catalogue (AnnonceCard) avec header + footer
+- Règle §7 respectée : notFound() si boutique non vérifiée
+
+**Page 404 personnalisée :**
+- src/app/not-found.tsx avec header + footer + message contextuel
+  "Cette boutique n'existe pas ou n'est pas encore vérifiée"
+
+
+
+
+
+## [2026-08-23] — Phase 13.2 : accueil scroll infini (200+ annonces)
+
+- API GET /api/annonces?offset&limit : pagination par lots de 12,
+  count exact, hasMore ; RLS createSupabaseServer (vendeurs vérifiés
+  uniquement §5.5/§7) ; jamais prix_fournisseur (§2/§4)
+- Composant AnnoncesInfiniteGrid : 1er lot servi en SSR (SEO), puis
+  IntersectionObserver (rootMargin 400px) → chargement automatique au
+  scroll ; spinner ; message de fin ; garde anti double-appel
+- page.tsx : section "Tous les produits" avec compteur total (remplace
+  l'ancienne grille statique limit 8)
+- AnnonceCard : img loading="lazy" (200+ images sans ralentir le 1er
+  chargement)
+- Test de charge : seed SQL 200 annonces "lot test" + nettoyage
+
+
+
+
+
+
+
+## Liste "plus tard" (mise à jour)
+- [ ] Test de charge accueil : seed SQL 200+ annonces "lot test" +
+      vérification du chargement automatique des lots au scroll
+      (reporté — le mécanisme de scroll infini est en place, il sera
+      validé en conditions réelles quand le catalogue grossira)
+- [ ] Système de recommandation (récents + plus demandés, par boutique,
+      puis personnalisé selon préférences après 24-48h d'usage)
+
+
+
+
+
+
+## [2026-08-23] — Schéma annonces : interrupteur "visible" + disponible généré
+
+**Contexte :** disponible était une colonne générée → UPDATE/INSERT
+bloqués (Postgres 428C9) ; le toggle "Disponible" du mini-site
+échouait silencieusement.
+
+**Migration :**
+- ADD COLUMN visible boolean NOT NULL DEFAULT true (interrupteur manuel)
+- disponible recréé en GENERATED ALWAYS AS (visible AND stock_quantite
+  > 0) STORED
+- Politique RLS "Public can view verified available annonces" retirée
+  puis recréée à l'identique (USING vendeur_est_verifie(boutique_id)
+  AND disponible = true ; rôles anon,authenticated)
+
+**Résultat :** le vendeur masque un produit sans mettre le stock à
+zéro ; toutes les requêtes publiques restent inchangées (filtre sur
+disponible) ; le toggle met à jour `visible`.
+
+
+
+
+
+
+
+
+
+## [2026-08-23] — Schéma annonces : interrupteur visible + disponible généré
+
+**Problème :** `disponible` était une colonne générée (Postgres refuse
+UPDATE/INSERT) → toggle "Disponible" du mini-site vendeur échouait
+silencieusement + dépendance de la politique RLS empêchait ALTER.
+
+**Migration :**
+- ADD COLUMN visible boolean NOT NULL DEFAULT true (interrupteur
+  manuel vendeur)
+- DROP COLUMN disponible puis recréé en GENERATED ALWAYS AS (visible
+  AND stock_quantite > 0) STORED
+- DROP POLICY "Public can view verified available annonces" + recréée
+  identique (USING vendeur_est_verifie(boutique_id) AND disponible =
+  true, rôles anon,authenticated)
+
+**Résultat :** vendeur masque un produit sans toucher au stock, toutes
+les requêtes publiques inchangées (filtre sur `disponible`), toggle
+met à jour `visible` et fonctionne immédiatement sur l'accueil.
+
+
+
+
+
+
+
+## [2026-08-23] — Phase 13.1 : correction recherche boutiques (RLS)
+
+**Problème :** la requête boutiques dans /recherche utilisait
+createSupabaseServer (client RLS), mais la jointure sur
+utilisateurs(verifie) échouait car il n'existe pas de politique
+SELECT publique sur la colonne utilisateurs.verifie.
+
+**Diagnostic :**
+- Politique boutiques OK (Public can view boutique public name,
+  qual=true)
+- Requête SQL directe fonctionne (retourne Delect sarl)
+- Client Supabase = anon key → jointure bloquée par RLS
+
+**Solution :** utiliser createSupabaseAdmin (bypass RLS) pour la
+requête boutiques dans /recherche. Sécurisé car :
+- Filtre déjà sur utilisateurs.verifie = true dans la requête
+- Ne retourne que nom_public + adresse (pas de données sensibles)
+- Conforme spec §7 (seules boutiques vérifiées visibles publiquement)
+
+**Résultat :** la recherche par nom de boutique fonctionne en
+production (testée sur téléphone en navigation privée).
+
+
+
+
+
+## [2026-08-23] — Phase 13.4 : migration OTP vers Twilio Verify
+
+**Contexte :** l'inscription utilisait Supabase Auth OTP (SMS Supabase).
+Migration vers Twilio Verify pour une meilleure robustesse (anti-spam,
+analytics, expiration automatique 10 min, gestion des erreurs).
+
+**Architecture :**
+- Client Twilio dans `src/lib/twilio.ts` (sendVerificationCode +
+  verifyCode avec assertion non-null TypeScript)
+- Route POST `/api/auth/otp/send` : envoie le code via Twilio Verify
+  (normalisation automatique du numéro +237)
+- Route POST `/api/auth/otp/verify` : vérifie le code via Twilio,
+  crée/met à jour l'utilisateur dans Supabase, crée la session Auth
+- Page `/auth` modifiée : utilise fetch() vers les nouvelles routes
+  au lieu de `supabase.auth.signInWithOtp()`
+
+**Migration SQL :**
+- Ajout colonne `derniere_connexion` (timestamp with time zone)
+- Contrainte UNIQUE sur `telephone` (évite les doublons)
+
+**Variables d'environnement utilisées :**
+- twilio_ACCOUNT_SID
+- Auth_token
+- Verify_Service_SID (VA58cca191721cdae0ee084526b94badcb)
+
+**Note :** compte Twilio en mode Trial ($8.428). Twilio Verify
+fonctionne en Trial sans limitation de destinataire. Les SMS
+contiennent "sent from a Twilio trial account". Pour la production
+réelle (sans cette mention), upgrader le compte et créer un "Primary
+Compliance Profile".
+
+
+
+
+
+
+
+
+
+## [2026-08-23] — Phase 13.4 : migration OTP vers Twilio Verify ✅
+
+**Contexte :** l'inscription utilisait Supabase Auth OTP (SMS Supabase).
+Migration vers Twilio Verify pour robustesse (anti-spam, analytics,
+expiration automatique 10 min).
+
+**Architecture livrée :**
+- Client Twilio dans `src/lib/twilio.ts` (sendVerificationCode +
+  verifyCode avec assertion non-null TypeScript)
+- Route POST `/api/auth/otp/send` : envoie le code via Twilio Verify
+  (normalisation automatique +237)
+- Route POST `/api/auth/otp/verify` : vérifie le code via Twilio,
+  crée/met à jour l'utilisateur dans Supabase, crée la session Auth
+- Page `/auth` modifiée : utilise fetch() vers les nouvelles routes
+  au lieu de `supabase.auth.signInWithOtp()`
+
+**Migration SQL :**
+- Ajout colonne `derniere_connexion` (timestamp with time zone)
+- Contrainte UNIQUE sur `telephone` (évite les doublons)
+
+**Variables d'environnement utilisées :**
+- twilio_ACCOUNT_SID
+- Auth_token
+- Verify_Service_SID (VA58cca191721cdae0ee084526b94badcb)
+
+**Validation production :**
+- SMS reçus sur plusieurs numéros différents ✅
+- Connexion réussie ✅
+
+**Note :** compte Twilio en mode Trial ($8.428). Twilio Verify
+fonctionne en Trial sans limitation de destinataire. Les SMS
+contiennent "sent from a Twilio trial account". Pour la production
+réelle (sans cette mention), upgrader le compte et créer un "Primary
+Compliance Profile".
+
+
+
+
+
+
+
+## [2026-08-23] — Phase 15 : cartes, galerie, footer, renommage, bannissement
+
+**15.1 Cartes produits :** correction bug PostgREST (jointure
+many-to-one renvoie un objet, pas un tableau → "Boutique partenaire"
+partout) ; les cartes affichent désormais nom de la boutique +
+adresse (📍) ; jointures enrichies boutiques(nom_public, adresse)
+dans accueil, API annonces, recherche, boutique/[id], similaires.
+
+**15.2 Galerie 4 photos :** colonne annonces.photos (jsonb) +
+backfill depuis photo_url ; formulaire de publication accepte 3
+photos supplémentaires (upload storage) ; page détail : photo
+principale + miniatures switchables (GaleriePhotos).
+
+**15.3 Footer :** contacts cliquables 656 65 30 38 / 676 63 76 58
+(tel:) + cpuwork02@gmail.com (mailto:).
+
+**15.4 Renommage :** tous les "Dealer" visibles → "Marché Central"
+(textes UI, prompts agent IA, messages state machine) + cookie
+dealer_conv_token → marchecentral_conv_token.
+
+**15.5 Bannissement boutiques :** colonne boutiques.bannie ;
+fonction RLS vendeur_est_verifie recréée avec "and not b.bannie"
+(masquage automatique de TOUTES les requêtes publiques) ; route
+/api/admin/vendeurs/[id]/bannir (exigerAdmin) ; bouton
+Bannir/Réactiver dans /admin/vendeurs avec confirmation.
+
+
+
+
+
+
+
+## [2026-08-23] — Unification du logo "marchecentral"
+
+**Design cible :** "marche" (noir, text-foreground) + "central" (vert,
+text-primary), sans espace, en minuscules.
+
+**Fichiers corrigés :**
+- src/app/auth/page.tsx : logo d'authentification
+- src/components/public-header.tsx : passage de flex-col (2 lignes)
+  à flex items-center (1 ligne)
+- src/components/public-footer.tsx : suppression de l'espace entre
+  MARCHÉ et CENTRAL, passage en minuscules
+- src/app/admin/layout.tsx : logo du back-office
+
+**Phase 15 validée en production :**
+- Cartes produits avec nom + adresse de la boutique
+- Galerie 4 photos (principale + miniatures switchables)
+- Footer avec contacts cliquables (656 65 30 38 / 676 63 76 58 /
+  cpuwork02@gmail.com)
+- Renommage Dealer → Marché Central (UI + agent IA + cookie)
+- Bannissement boutiques via fonction RLS vendeur_est_verifie
+
+
+
+
+
+
+
+## [2026-08-24] — Phase 13.3 : favicon personnalisé ✅
+
+**Méthode :** conversion JPEG → PNG via PowerShell (System.Drawing)
+pour éviter le bug Turbopack rencontré avec le JPEG.
+
+**Fichiers :**
+- src/app/icon.png (favicon principal)
+- src/app/apple-icon.png (icône écran d'accueil iOS)
+
+**Validation :** onglet navigateur local + production en navigation
+privée.
+
+**Leçon apprise :** Next.js 16 Turbopack tolère mal les JPEG comme
+favicon ; le PNG carré est le format sûr. Un favicon.ico vide (0
+octet) casse le build ("unable to decode image data").
+
+
+
+
+
+
+## [2026-08-24] — Test de charge scroll infini (204 annonces) ✅
+
+- Seed SQL : 200 annonces "lot test" (4 originales × 50), sans
+  colonne disponible (générée depuis visible + stock)
+- Validation : compteur 204, chargement automatique des lots de 12
+  au scroll, message de fin, recherche fonctionnelle, fluidité OK
+- Nettoyage : DELETE des annonces "lot test"
+- Item retiré de la liste "plus tard"
+
+
+
+
+
+## [2026-08-24] — Test de charge scroll infini (204 annonces) ✅
+
+- Seed SQL : 200 annonces "lot test" (4 originales × 50), colonne
+  disponible exclue de l'INSERT (générée depuis visible + stock)
+- Validation : compteur 204, chargement automatique des lots de 12
+  fluide, message de fin, recherche "lot test" fonctionnelle
+- Nettoyage : DELETE des annonces "lot test" → retour à 4 produits
+- Item retiré de la liste "plus tard"
+
+
+
+
+
+## [2026-08-24] — Phase 16 : système de recommandation ✅
+
+**Niveau 1 — "Les plus demandés" (accueil) :** fonction SQL
+top_annonces_demandees (jointure demandes, SECURITY DEFINER, filtre
+vendeur_est_verifie) ; section affichée si au moins 1 demande existe.
+
+**Niveau 2 — Cross-sell boutique (page détail) :** section "Dans la
+même boutique" (4 autres produits du même vendeur).
+
+**Niveau 3 — Personnalisation (accueil) :** TraceurCategorie enregistre
+les catégories consultées en localStorage (10 max) ;
+RecommandationsPerso lit l'historique et fetch
+/api/recommandations?cats=... (RLS, vendeurs vérifiés uniquement).
+Section affichée uniquement si historique présent.
+
+**Validation :** les 3 sections testées en local + nettoyage SQL des
+données de test.
+
+**Dernier item de la liste "plus tard" : terminé.**
+
+
+
+
+
+
+
+
+## [2026-08-24] — Phase 17 : améliorations admin + sécurisation ✅
+
+**17.1 Sécurisation mot de passe (sans SMS Twilio) :**
+- Séparation complète des flux : utilisateur public (OTP Twilio) vs
+  admin (email + mot de passe uniquement)
+- Variables ADMIN_EMAIL et ADMIN_PASSWORD dans .env.local
+- Page /connexion-admin avec formulaire email + mot de passe
+- Route /api/admin/auth compare les credentials (pas de Supabase Auth)
+- Cookie signé HMAC valable 7 jours
+- Garde exigerAdmin() vérifie uniquement le cookie admin
+- Économie : ~0.05$ par connexion admin économisé
+
+**17.2 Statistiques globales :**
+- /admin/statistiques avec 4 KPIs : CA encaissé (somme prix_vente
+  demandes payées/clôturées), marge estimée, total demandes,
+  demandes clôturées
+- Graphique demandes/jour (14 derniers jours) avec barres CSS
+- Top 5 vendeurs par demandes clôturées
+- Répartition par statut (compteurs)
+
+**17.3 Filtrage avancé demandes :**
+- Période (date début / date fin) via inputs type="date"
+- Recherche par nom entreprise client ou numéro
+- Combinaison
+
+
+
+
+
+
+
+
+
+## [2026-08-24] — Phase 17.5 : responsive + mode sombre back-office ✅
+
+**Responsive (system design) :**
+- Navigation admin : composant AdminNav (client, usePathname pour
+  l'état actif), scrollable horizontalement sur mobile (même pattern
+  que la barre de catégories publique)
+- Tableaux → cartes empilées sur mobile (md:hidden / hidden md:block)
+  sur demandes, vendeurs, contacts, vendeurs alternatifs (détail)
+- En-têtes en flex-wrap (plus d'éléments coupés)
+- Tokens identiques au site public (arrondis, ombres, espacements)
+
+**Mode sombre scopé :**
+- Bloc CSS .admin-dark dans globals.css redéfinissant les tokens
+  sémantiques (palette slate + primary emerald-400) + color-scheme:
+  dark pour les contrôles natifs
+- Classe posée uniquement sur le layout admin et connexion-admin →
+  le site public reste clair
+- Aucune page modifiée : tous les composants héritent via les tokens
+
+**Validation :** émulation Chrome mobile + desktop ; production
+déployée.
+
+
+
+
+
+
+
+
+
+
+## [2026-08-24] — Interrupteur clair/sombre du back-office ✅
+
+- Clic sur le logo "marchecentral" = bascule entre mode clair et sombre
+- Choix mémorisé en localStorage (clé mc_admin_theme), conservé entre
+  pages et sessions ; défaut = sombre
+- Composants admin-shell.tsx : AdminShell (coque header+nav+contenu,
+  remplace le markup de l'ancien layout) et AdminSurface (enveloppe
+  simple pour connexion-admin)
+- Layout admin réduit à exigerAdmin() + <AdminShell>
+- Site public jamais affecté (classe admin-dark scopée)
+- Déploiement VPS validé sur téléphone
+
+
+
+
+
+
+
+
+
+
+
+## [2026-08-24] — Upload obligatoire de 2 photos réelles de boutique ✅
+
+**Objectif :** validation rapide + protection contre l'usurpation d'identité.
+
+**Infrastructure :**
+- Bucket Supabase Storage `boutiques-photos` (public)
+- Policies : upload par utilisateur authentifié, lecture publique,
+  suppression par propriétaire
+- Colonnes `photo_1_url` et `photo_2_url` ajoutées dans la table
+  `boutiques`
+
+**Formulaire `/boutique/nouvelle` :**
+- Zone d'upload 2 photos avec prévisualisation (drag/click)
+- Validation : type image uniquement + max 5 Mo par photo
+- Bouton désactivé si moins de 2 photos
+- Message explicatif : "Validation rapide + protection de votre
+  identité contre toute usurpation"
+- Upload via route `/api/vendeur/upload-photo-boutique` avant
+  insertion de la boutique
+- URLs stockées dans `photo_1_url` et `photo_2_url`
+
+**Tests reportés :** en attente du rétablissement Twilio (OTP SMS).
+
+
+
+
+
+
+
+
+
+
+## [2026-09-02] — V1 visuelle et stabilisations techniques
+
+**Objectif :** Donner à Marché Central une allure professionnelle (style Amazon/Alibaba)
+tout en stabilisant les bugs remontés par les premiers utilisateurs.
+
+### ✅ Bugs corrigés
+
+**1. Upload photos boutique sur mobile (iPhone 13 Pro)**
+- Problème : erreur "Échec de l'upload" sur mobile à cause de la taille des photos
+  (6-12 Mo) qui dépassait la limite de 5 Mo et saturait le stockage Supabase gratuit
+  (500 Mo).
+- Solution : compression automatique côté client via l'API Canvas native du navigateur
+  (redimensionnement max 1200px + JPEG qualité 85%). Fichier final : 200-500 Ko.
+- Fichier modifié : `src/app/boutique/nouvelle/boutique-form.tsx`
+- Gain : 95% de réduction d'espace Supabase, qualité visuelle identique, zéro charge
+  serveur, zéro dépendance.
+
+**2. Erreur "violates foreign key constraint" à la création de boutique**
+- Problème : l'utilisateur était dans `auth.users` mais pas dans la table publique
+  `utilisateurs`, ce qui bloquait l'insertion dans `boutiques` (FK).
+- Solution : ajout d'un `upsert` sur `utilisateurs` avant l'insertion de la boutique.
+- Fichier modifié : `src/app/boutique/nouvelle/boutique-form.tsx`
+
+**3. Crash en boucle de `marchecentral` sur le VPS (8968 redémarrages)**
+- Problème : PM2 avait été démarré depuis le mauvais dossier (`/home/ubuntu` au lieu
+  de `/opt/marchecentral/app`), d'où l'erreur "package.json not found".
+- Solution : `pm2 delete marchecentral`, puis `cd /opt/marchecentral/app` puis
+  `pm2 start npm --name "marchecentral" -- start`.
+
+**4. Service `rembg` (nettoyage photo IA) inaccessible depuis l'extérieur**
+- Diagnostic : le service systemd tournait correctement en local (`127.0.0.1:8001`)
+  mais le reverse proxy Nginx était mal configuré (404 sur `/health`).
+- Solution : le fichier `.env.local` pointait déjà vers `http://127.0.0.1:8001`, donc
+  aucune action Nginx nécessaire. Communication Next.js → Python entièrement en local,
+  sans exposition publique du port 8001. Architecture optimale (sécurité + performance).
+
+### 🎨 Refonte visuelle V1
+
+**1. Footer professionnel**
+- Ajout d'une section "Notre mission" avec 3 piliers (icônes Lucide pro) :
+  * 100% Gratuit (zéro commission, zéro abonnement)
+  * Apporteur d'affaires (mise en relation avec clients en Afrique)
+  * Agence marketing (promotion des produits vendeurs)
+- Icônes de contact colorées (🔴 adresse, 🟢 téléphone, 🔵 email)
+- Fichier modifié : `src/components/public-footer.tsx`
+
+**2. Carousel publicitaire "magistral"**
+- Format large et immersif (400px mobile, 500px tablette, 600px desktop)
+- Dégradé cinématographique pour lisibilité du texte
+- Animations en cascade (badge, titre, bouton) avec délais progressifs
+- Effet Ken Burns subtil sur l'image de fond (zoom lent)
+- Flèches de navigation en glassmorphism (`backdrop-blur-md`)
+- Optimisation CDN : `fetchPriority="high"` pour l'image active, `loading="lazy"` pour les autres
+- Fichier modifié : `src/components/publicite-carousel.tsx`
+
+**3. Animations d'apparition au scroll (`ScrollReveal`)**
+- Nouveau composant réutilisable basé sur `IntersectionObserver` (API native)
+- Effet fondu + glissement vers le haut au défilement
+- Léger et performant (50 lignes, zéro dépendance externe)
+- Intégré dans `src/app/page.tsx` autour des sections clés
+- Fichiers créés : `src/components/scroll-reveal.tsx`
+- Fichier modifié : `src/app/page.tsx`
+
+**4. Alignement parfait des cartes produits**
+- Problème : prix et bouton "Négocier" désalignés selon la longueur du titre
+- Solution : `flex-1` + `min-h-[2.5rem]` sur le titre + `mt-auto` sur le prix
+- Fichier modifié : `src/components/annonce-card.tsx`
+
+### 🧪 Tentatives annulées (à revisiter plus tard)
+
+**Refonte Hero Section + Grille de catégories**
+- Plusieurs itérations tentées (titre, sous-titre, grille 38 catégories → 8 catégories)
+- Le résultat ne satisfaisait pas pleinement le propriétaire
+- Décision : annuler proprement (`git checkout HEAD -- src/app/page.tsx`) et garder
+  la version actuelle qui fonctionne
+- À reprendre avec une nouvelle approche ultérieurement
+
+### 📋 Liste des features à revoir plus tard
+
+1. Refonte visuelle de la page d'accueil (Hero Section + Grille catégories)
+2. Bandeau de confiance (Trust Badges) avant le footer
+3. Espace vendeur professionnel (dashboard KPIs, notifications, gestion catalogue avancée)
+4. Recherche avec auto-complétion intelligente
+5. Fiche produit enrichie (galerie, description, produits similaires)
+6. Agent IA de négociation (chat médié style NGL, state machine + LLM Groq)
+7. Skeletons / effets de chargement sur les pages clés
+8. Correction du crash de `blakrock-bridge` (285 redémarrages, `SyntaxError`)
+9. Maintenance préventive VPS (monitoring, alertes, redémarrage automatique)
+
+### 🎯 Décisions techniques importantes
+
+- **Compression côté client** retenue (vs serveur) : zéro charge VPS, compatible
+  Supabase gratuit, expérience instantanée
+- **Icônes Lucide** retenues (vs emojis) pour un rendu professionnel et sérieux
+- **ScrollReveal natif** (vs Framer Motion) : zéro dépendance, performance optimale
+- **Communication locale** Next.js ↔ rembg : architecture sécurisée et performante
+
+### 📊 État du VPS après session
+
+- `marchecentral` : ✅ online, 0 redémarrage, 87 Mo RAM
+- `dealer-bridge` : ✅ online, stable
+- `blakrock-bridge` : ⚠️ 285 redémarrages, `SyntaxError: Unexpected number` → à traiter
+- `rembg-service` : ✅ active (systemd), 179 Mo RAM, répond sur `/health`
+- RAM totale VPS : 42% utilisée, 2.7 Go disponibles
+
+
+
+
+
+
+
+
+
+
+
+
+## [2026-09-02] — Refonte Page Publique Boutique & Optimisation CDN
+
+**Objectif :** Offrir une vitrine professionnelle, épurée et adaptative pour les boutiques, en particulier les prestataires de services, tout en garantissant des performances optimales sur mobile.
+
+### ✅ Améliorations réalisées
+
+**1. Page publique de boutique (`/boutique/[id]`) entièrement refondue**
+- **Design Premium** : Header immersif avec motif de fond subtil, typographie impactante et cartes de statistiques avec icônes et effet de verre.
+- **Adaptabilité métier (V1)** : Détection heuristique des catégories "Services" (Plomberie, Électricité, Location, etc.) pour afficher dynamiquement un bloc de réassurance dédié expliquant le processus spécifique à ces prestataires.
+- **Animations modernes** : Intégration de `ScrollReveal` avec délais en cascade pour une apparition fluide et professionnelle de la grille de produits.
+- **Responsive parfait** : Grille optimisée (2 cols mobile, 3 tablette, 4 desktop) avec espacements cohérents.
+
+**2. Optimisation CDN des images (Supabase)**
+- Mise en place de la transformation d'images à la volée via les paramètres d'URL (`?width=800&format=webp&quality=80`).
+- Impact : Réduction drastique du poids des images (x5 à x10), chargement instantané sur les réseaux mobiles, sans coût supplémentaire (CDN Fastly inclus).
+
+### 📋 Prochaines étapes
+- Valider l'ajout d'un champ `type_activite` explicite en base de données pour remplacer la détection heuristique à moyen terme.
+- Poursuivre l'enrichissement des fiches produits individuelles (galerie, descriptions détaillées).

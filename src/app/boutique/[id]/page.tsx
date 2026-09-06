@@ -121,32 +121,45 @@ export default async function BoutiquePubliquePage({ params }: Props) {
         </div>
       </div>
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-10">
-        <ScrollReveal delay={100}>
-          {list.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-2xl bg-card p-16 text-center shadow-sm border border-border/50">
-              <Package className="mb-4 h-12 w-12 text-muted-foreground/50" />
-              <h3 className="text-lg font-semibold text-foreground">Aucun produit disponible</h3>
-            </div>
-          ) : (
-            <>
-              <div className="mb-8 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <h2 className="text-2xl font-bold text-foreground">Catalogue de {boutique.nom_public}</h2>
-                  <p className="text-sm text-muted-foreground mt-1">Explorez les produits et services disponibles.</p>
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
-                {list.map((a, index) => (
-                  <ScrollReveal key={a.id} delay={index * 50}>
-                    <AnnonceCard annonce={a} />
-                  </ScrollReveal>
-                ))}
-              </div>
-            </>
-          )}
+import { BoutiqueVitrineService } from "@/components/boutique-vitrine-service";
+
+// ... (dans le composant, après avoir récupéré les annonces)
+
+// Détection si c'est un service
+const categoriesServices = [
+  "Plomberie", "Électricité", "Climatisation", "Peinture", "Carrelage", 
+  "Location", "Déménagement", "Prestation", "Salle", "Event", 
+  "Maçonnerie", "Technicien", "Voiture", "Véhicule", "Auto"
+];
+
+const estPrestataireService = 
+  categoriesUniques.some(cat => 
+    categoriesServices.some(keyword => cat.toLowerCase().includes(keyword.toLowerCase()))
+  ) || 
+  categoriesServices.some(keyword => 
+    boutique.nom_public.toLowerCase().includes(keyword.toLowerCase())
+  );
+
+// ... (dans le return)
+
+<main className="mx-auto w-full max-w-7xl flex-1 px-4 py-10">
+  {estPrestataireService ? (
+    <BoutiqueVitrineService 
+      boutique={boutique} 
+      categories={categoriesUniques} 
+      couleurTheme={couleurTheme} 
+    />
+  ) : (
+    // Affichage classique catalogue produits (ton code actuel)
+    <div className="grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
+      {list.map((a, index) => (
+        <ScrollReveal key={a.id} delay={index * 50}>
+          <AnnonceCard annonce={a} />
         </ScrollReveal>
-      </main>
+      ))}
+    </div>
+  )}
+</main>
       <PublicFooter />
     </div>
   );

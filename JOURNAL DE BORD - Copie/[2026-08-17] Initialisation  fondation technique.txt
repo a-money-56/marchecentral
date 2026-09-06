@@ -1644,3 +1644,96 @@ tout en stabilisant les bugs remontés par les premiers utilisateurs.
 ### 📋 Prochaines étapes
 - Valider l'ajout d'un champ `type_activite` explicite en base de données pour remplacer la détection heuristique à moyen terme.
 - Poursuivre l'enrichissement des fiches produits individuelles (galerie, descriptions détaillées).
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+## [2026-09-02] — Refonte UX/UI Profonde & Stabilisation VPS
+
+**Objectif :** Éliminer l'aspect "vide et sec" des pages utilisateurs pour offrir une expérience professionnelle, rassurante et moderne, tout en garantissant des performances optimales sur mobile et la stabilité du serveur.
+
+### ✅ Améliorations réalisées
+
+**1. Refonte de la page Profil (`/profil`)**
+- Ajout d'une bannière de fond immersive avec image professionnelle et effet de fondu.
+- Remplacement des listes de texte par des cartes d'information avec icônes (Lucide) et badges de statut colorés.
+- Mise en avant claire du CTA "Activer ma boutique" dans un bloc dédié et rassurant.
+- Intégration du composant `ScrollReveal` pour une apparition fluide.
+
+**2. Refonte de la page Création de Boutique (`/boutique/nouvelle`)**
+- Passage d'une simple carte centrée à une mise en page professionnelle en 2 colonnes (Desktop).
+- Colonne gauche : Arguments de vente clairs + explication du modèle "Dropshipping Inversé".
+- Colonne droite : Le formulaire `BoutiqueForm` (avec compression d'image côté client) dans une carte avec effet de verre (`backdrop-blur`).
+
+**3. Refonte de la page publique de boutique (`/boutique/[id]`)**
+- **Design Premium** : Header immersif avec motif de fond subtil, typographie impactante et cartes de statistiques.
+- **Adaptabilité métier (V1)** : Détection heuristique des catégories "Services" pour afficher dynamiquement un bloc de réassurance dédié expliquant le processus spécifique à ces prestataires.
+- **Animations modernes** : Intégration de `ScrollReveal` avec délais en cascade pour une apparition fluide de la grille de produits.
+
+**4. Optimisation CDN des images (Supabase)**
+- Mise en place de la transformation d'images à la volée via les paramètres d'URL (`?width=800&format=webp&quality=80`).
+- Impact : Réduction drastique du poids des images, chargement instantané sur les réseaux mobiles, sans coût supplémentaire.
+
+**5. Stabilisation du VPS (Option A terminée)**
+- Correction du crash en boucle de `blakrock-bridge` (suppression d'une ligne parasite).
+- Configuration de PM2 avec limites de redémarrage (`--max-restarts 10 --restart-delay 5000`).
+- Activation du démarrage automatique au boot (`pm2 startup`).
+- Mise en place d'un script de monitoring basique des ressources CPU/RAM.
+- Création du fichier `PROCEDURES.md` pour les interventions d'urgence.
+
+### 📋 Prochaines étapes
+- Affiner l'Agent IA de négociation (Option B) ou l'Espace Vendeur Professionnel (Option C).
+- Valider l'ajout d'un champ `type_activite` explicite en base de données pour remplacer la détection heuristique à moyen terme.
+
+
+
+
+
+
+
+
+
+
+
+
+
+## [2026-09-02] — Stabilisation VPS, Refonte UX/UI et Fonctionnalités Vendeurs
+
+**Objectif :** Rendre l'infrastructure robuste, professionnaliser l'expérience utilisateur (acheteur et vendeur), et implémenter des fonctionnalités clés (thèmes, recherche, mobile).
+
+### ✅ 1. Stabilisation et Maintenance du VPS (Option A)
+- **Correction critique** : Résolu le crash en boucle de `blakrock-bridge` (SyntaxError dû à une ligne parasite).
+- **Sécurisation PM2** : Configuration de `--max-restarts 10` et `--restart-delay 5000` pour éviter les boucles infinies de redémarrage.
+- **Démarrage automatique** : Exécution de `pm2 startup` pour garantir le redémarrage des services après un reboot du VPS.
+- **Monitoring** : Déploiement d'un script `monitoring.sh` pour alerter en cas de pic CPU/RAM prolongé.
+- **Documentation** : Création de `PROCEDURES.md` avec les commandes de secours et de maintenance.
+
+### ✅ 2. Refonte UX/UI (Pages "Vitrines")
+- **Page Profil** : Ajout d'une bannière immersive, cartes d'information avec icônes, et CTA clair pour l'activation de boutique.
+- **Page Création Boutique** : Layout en 2 colonnes (Desktop) avec arguments de vente (100% Gratuit, Visibilité Afrique) et explication du modèle "Dropshipping Inversé".
+- **Page Publique Boutique** : Design premium avec détection heuristique des "Prestataires de services" (Plombiers, Électriciens) pour afficher un bloc de réassurance adapté.
+
+### ✅ 3. Fonctionnalités Vendeurs
+- **Thèmes de boutique personnalisables** : Ajout du champ `theme_couleur` en base. Les vendeurs peuvent choisir une couleur (Bordeaux, Bleu Pro, etc.) qui s'applique dynamiquement à leur page vitrine publique (header, logo, badges).
+- **Catalogue Vendeur Mobile** : Correction du bug d'invisibilité sur mobile. Ajout d'une grille de cartes produits dédiée avec boutons "Modifier" et "Supprimer" accessibles.
+- **Nettoyage d'image "Sans Excuse"** : Refonte du service Python `rembg`. Blindage contre les erreurs de format (HEIC/corrompu) et ajout de la personnalisation du fond (Transparent ou Couleur unie au choix) pour les 3 photos d'une annonce.
+
+### ✅ 4. Recherche et Performance
+- **Barre de recherche unifiée** : Refonte de `search-bar.tsx` et `recherche/page.tsx` pour trouver simultanément les boutiques et les produits.
+- **Effets de chargement** : Ajout de `loading.tsx` (Skeletons) sur la page de recherche pour un rendu fluide et professionnel.
+- **Corrections TypeScript** : Résolution des erreurs de typage (`boutiquesList`, `Suspense` boundary pour `SearchBar`) assurant un build Next.js 100% propre.
+
+###  Prochaines étapes
+- Option B : Affiner l'Agent IA de Négociation (State Machine + Groq/Llama 3).
+- Option C : Espace Vendeur Professionnel (KPIs, centre de notifications).
+- Option D : Fiche Produit Enrichie (galerie, descriptions, produits similaires).

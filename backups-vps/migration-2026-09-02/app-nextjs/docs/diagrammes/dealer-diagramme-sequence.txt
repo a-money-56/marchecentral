@@ -1,0 +1,44 @@
+sequenceDiagram
+    actor Client
+    participant Agent as Agent IA
+    participant Systeme as Backend Dealer
+    participant Employe as Employe De-Lect
+    participant Vendeur
+    participant CinetPay
+    participant Livreur
+
+    Client->>Systeme: Recherche un produit
+    Systeme-->>Client: Liste des annonces (vendeur, prix de vente)
+    Client->>Agent: Clique sur "Negocier"
+    Agent->>Client: Confirme le prix, demande accord
+    Client->>Agent: Accepte le prix
+    Agent->>Client: Demande numero et nom d'entreprise
+    Client->>Agent: Fournit ses coordonnees
+    Agent->>Systeme: Cree la Demande (statut: creee)
+    Systeme-->>Employe: Notifie une nouvelle demande a traiter
+
+    Employe->>Vendeur: Appelle pour confirmer le stock
+
+    alt Stock disponible
+        Vendeur-->>Employe: Confirme la disponibilite
+        Employe->>Systeme: Marque "stock confirme"
+        Systeme->>CinetPay: Genere un lien de paiement
+        Systeme-->>Client: Envoie le lien de paiement (SMS/WhatsApp)
+
+        alt Paiement effectue dans le delai
+            Client->>CinetPay: Paye la commande
+            CinetPay-->>Systeme: Confirme le paiement
+            Systeme-->>Employe: Notifie paiement recu
+            Employe->>Livreur: Organise la livraison
+            Livreur-->>Client: Livre le produit
+            Employe->>Systeme: Cloture la demande
+            Systeme->>Systeme: Met a jour le repertoire de contacts
+        else Delai depasse sans paiement
+            Systeme->>Systeme: Marque "annulee - sans paiement"
+        end
+
+    else Stock indisponible
+        Vendeur-->>Employe: Indique une rupture de stock
+        Employe->>Systeme: Marque "annulee - rupture de stock"
+        Systeme-->>Client: Notifie l'indisponibilite
+    end
