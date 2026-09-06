@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useRouter } from "next/navigation";
 
-// Les mêmes thèmes que pour la création
 const THEMES_BOUTIQUE = [
   { id: "bordeaux", nom: "Bordeaux (Automobile / Luxe)", couleur: "#800020" },
   { id: "bleu_pro", nom: "Bleu Pro (Électricité / Tech)", couleur: "#1E40AF" },
@@ -16,17 +15,27 @@ const THEMES_BOUTIQUE = [
   { id: "noir", nom: "Noir & Or (Prestige)", couleur: "#111827" },
 ];
 
+const SECTEURS_ACTIVITE = [
+  { value: "vente_materiel", label: "Vente de matériel / Produits" },
+  { value: "location_voiture", label: "Location de véhicules" },
+  { value: "demenagement", label: "Déménagement & Transport" },
+  { value: "prestataire_service", label: "Prestataire de service (Plomberie, Électricité, etc.)" },
+  { value: "location_salle", label: "Location de salle / Événementiel" },
+];
+
 type Props = {
   boutiqueId: string;
   initialNom: string;
   initialAdresse: string | null;
-  initialTheme: string | null; // <-- DOIT ÊTRE string | null
+  initialTheme: string | null;
+  initialSecteur: string | null; // <-- NOUVEAU
 };
 
-export function BoutiqueEditForm({ boutiqueId, initialNom, initialAdresse, initialTheme }: Props) {
+export function BoutiqueEditForm({ boutiqueId, initialNom, initialAdresse, initialTheme, initialSecteur }: Props) {
   const router = useRouter();
-  const [nom, setNom] = useState(initialNom);
+  const [nom, setNom] = useState(initialNom || "");
   const [adresse, setAdresse] = useState(initialAdresse || "");
+  const [secteur, setSecteur] = useState(initialSecteur || "vente_materiel"); // <-- NOUVEAU
   const [theme, setTheme] = useState(initialTheme || "#1E40AF");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
@@ -42,6 +51,7 @@ export function BoutiqueEditForm({ boutiqueId, initialNom, initialAdresse, initi
       .update({
         nom_public: nom.trim(),
         adresse: adresse.trim() || null,
+        secteur_activite: secteur, // <-- NOUVEAU CHAMP
         theme_couleur: theme,
       })
       .eq("id", boutiqueId);
@@ -50,7 +60,7 @@ export function BoutiqueEditForm({ boutiqueId, initialNom, initialAdresse, initi
       setMessage(`Erreur : ${error.message}`);
     } else {
       setMessage("✅ Boutique mise à jour avec succès !");
-      router.refresh(); // Rafraîchit les données côté serveur
+      router.refresh();
     }
     setLoading(false);
   }
@@ -65,6 +75,20 @@ export function BoutiqueEditForm({ boutiqueId, initialNom, initialAdresse, initi
         <div className="space-y-2">
           <label className="text-sm font-medium">Adresse / Localisation</label>
           <Input value={adresse} onChange={(e) => setAdresse(e.target.value)} />
+        </div>
+        
+        {/* NOUVEAU : Sélecteur de Secteur d'activité */}
+        <div className="space-y-2">
+          <label className="text-sm font-medium">Secteur d'activité</label>
+          <select 
+            value={secteur} 
+            onChange={(e) => setSecteur(e.target.value)}
+            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          >
+            {SECTEURS_ACTIVITE.map((s) => (
+              <option key={s.value} value={s.value}>{s.label}</option>
+            ))}
+          </select>
         </div>
       </div>
 

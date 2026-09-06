@@ -8,7 +8,6 @@ import { Input } from "@/components/ui/input";
 
 type Props = { userId: string };
 
-// Définition des thèmes professionnels
 const THEMES_BOUTIQUE = [
   { id: "bordeaux", nom: "Bordeaux (Automobile / Luxe)", couleur: "#800020" },
   { id: "bleu_pro", nom: "Bleu Pro (Électricité / Tech)", couleur: "#1E40AF" },
@@ -18,11 +17,20 @@ const THEMES_BOUTIQUE = [
   { id: "noir", nom: "Noir & Or (Prestige)", couleur: "#111827" },
 ];
 
+const SECTEURS_ACTIVITE = [
+  { value: "vente_materiel", label: "Vente de matériel / Produits" },
+  { value: "location_voiture", label: "Location de véhicules" },
+  { value: "demenagement", label: "Déménagement & Transport" },
+  { value: "prestataire_service", label: "Prestataire de service (Plomberie, Électricité, etc.)" },
+  { value: "location_salle", label: "Location de salle / Événementiel" },
+];
+
 export function BoutiqueForm({ userId }: Props) {
   const router = useRouter();
   const [nomPublic, setNomPublic] = useState("");
   const [adresse, setAdresse] = useState("");
-  const [themeCouleur, setThemeCouleur] = useState("#1E40AF"); // Défaut
+  const [secteurActivite, setSecteurActivite] = useState("vente_materiel"); // NOUVEAU
+  const [themeCouleur, setThemeCouleur] = useState("#1E40AF");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [compressionEnCours, setCompressionEnCours] = useState(false);
@@ -114,14 +122,15 @@ export function BoutiqueForm({ userId }: Props) {
 
       await supabase.from("utilisateurs").upsert({ id: userId }, { onConflict: "id" });
 
-      // INSERTION AVEC LE THÈME COULEUR
+      // INSERTION AVEC LE SECTEUR ET LE THÈME COULEUR
       const { error: boutiqueError } = await supabase.from("boutiques").insert({
         utilisateur_id: userId,
         nom_public: nomPublic.trim(),
         adresse: adresse.trim() || null,
+        secteur_activite: secteurActivite, // <-- NOUVEAU CHAMP
         photo_1_url: photo1Url,
         photo_2_url: photo2Url,
-        theme_couleur: themeCouleur, // <-- NOUVEAU CHAMP
+        theme_couleur: themeCouleur,
       });
 
       if (boutiqueError) { setError(`Erreur boutique : ${boutiqueError.message}`); setLoading(false); return; }
@@ -148,9 +157,25 @@ export function BoutiqueForm({ userId }: Props) {
           <label htmlFor="adresse" className="text-sm font-medium">Adresse / Localisation</label>
           <Input id="adresse" value={adresse} onChange={(e) => setAdresse(e.target.value)} placeholder="Ex. Akwa, Rue de la Joie, Douala" />
         </div>
+        
+        {/* NOUVEAU : Sélecteur de Secteur d'activité */}
+        <div className="space-y-2">
+          <label htmlFor="secteur" className="text-sm font-medium">Secteur d'activité *</label>
+          <select 
+            id="secteur" 
+            value={secteurActivite} 
+            onChange={(e) => setSecteurActivite(e.target.value)}
+            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            required
+          >
+            {SECTEURS_ACTIVITE.map((secteur) => (
+              <option key={secteur.value} value={secteur.value}>{secteur.label}</option>
+            ))}
+          </select>
+        </div>
       </div>
 
-      {/* NOUVEAU : Sélecteur de Thème */}
+      {/* Sélecteur de Thème */}
       <div className="space-y-3 rounded-xl border border-border/50 bg-muted/30 p-4">
         <label className="text-sm font-bold text-foreground">Identité visuelle de votre boutique</label>
         <p className="text-xs text-muted-foreground">Choisissez la couleur qui représentera votre marque sur votre page vitrine.</p>
@@ -171,7 +196,7 @@ export function BoutiqueForm({ userId }: Props) {
         </div>
       </div>
 
-      {/* Photos (Logique existante conservée) */}
+      {/* Photos */}
       <div className="space-y-3">
         <div>
           <label className="text-sm font-medium">Photos réelles de votre boutique *</label>

@@ -387,6 +387,7 @@ export function VendeurApp({
                     initialNom={boutique.nom_public}
                     initialAdresse={boutique.adresse ?? null}
                     initialTheme={(boutique as any).theme_couleur ?? null}
+                    initialSecteur={(boutique as any).secteur_activite ?? "vente_materiel"} // <-- AJOUTÉ ICI
                   />
                 </CardContent>
               </Card>

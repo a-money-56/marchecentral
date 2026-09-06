@@ -23,9 +23,10 @@ export default async function BoutiquePage() {
 
   if (!profil?.boutique_activee) redirect("/boutique/nouvelle");
 
+  // AJOUT DE secteur_activite DANS LE SELECT
   const { data: boutique } = await admin
     .from("boutiques")
-    .select("id, nom_public, adresse, theme_couleur") // <-- AJOUT DE theme_couleur ICI
+    .select("id, nom_public, adresse, theme_couleur, secteur_activite") 
     .eq("utilisateur_id", user.id)
     .single();
 
@@ -56,7 +57,8 @@ export default async function BoutiquePage() {
     <div className="flex min-h-screen flex-col bg-muted">
       <PublicHeader />
       <VendeurApp
-        boutique={boutique}
+        // On cast en 'any' pour éviter les erreurs TypeScript strictes sur les nouveaux champs ajoutés dynamiquement
+        boutique={boutique as any}
         vendeurVerifie={profil?.verifie ?? false}
         annonces={annonces ?? []}
         demandesRecentes={demandesRecentes ?? []}

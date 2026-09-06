@@ -1,8 +1,34 @@
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { MapPin, CheckCircle2, MessageSquare, Clock, Shield } from "lucide-react";
+import { 
+  MapPin, 
+  CheckCircle2, 
+  MessageSquare, 
+  Clock, 
+  Shield,
+  Car,
+  Home,
+  Wrench,
+  Truck,
+  Users,
+  Fuel,
+  Settings,
+  Maximize,
+  Calendar,
+  Package
+} from "lucide-react";
 import Link from "next/link";
 import { ScrollReveal } from "@/components/scroll-reveal";
+
+type Annonce = {
+  id: string;
+  nom_produit: string;
+  marque: string | null;
+  photo_url: string | null;
+  categorie: string;
+  prix_vente: number;
+  description?: string | null;
+};
 
 type Props = {
   boutique: {
@@ -14,58 +40,242 @@ type Props = {
   };
   categories: string[];
   couleurTheme: string;
+  secteurActivite: string;
+  annonces: Annonce[];
 };
 
-// Configuration des 4 types de services
-const CONFIG_SERVICES = {
+const CONFIG_SERVICES: Record<string, { 
+  titre: string; 
+  sousTitre: string; 
+  icone: React.ElementType;
+  cta: string; 
+  message: string;
+  labelProduit: string;
+}> = {
   location_voiture: {
     titre: "Location de véhicules",
     sousTitre: "Louez le véhicule adapté à vos besoins",
-    icones: ["🚗", "🚙", "", "🏍️"],
+    icone: Car,
     cta: "Réserver un véhicule",
-    messageDevis: "Bonjour, je souhaite louer un véhicule pour...",
+    message: "Bonjour, je souhaite louer un véhicule pour...",
+    labelProduit: "Véhicules disponibles",
   },
   demenagement: {
     titre: "Service de déménagement",
     sousTitre: "Déménagez en toute sérénité",
-    icones: ["📦", "", "🛋️", "🏠"],
+    icone: Truck,
     cta: "Demander un devis déménagement",
-    messageDevis: "Bonjour, je souhaite un devis pour un déménagement...",
+    message: "Bonjour, je souhaite un devis pour un déménagement...",
+    labelProduit: "Formules de déménagement",
   },
   prestataire_service: {
     titre: "Prestataire de services",
     sousTitre: "Des professionnels à votre service",
-    icones: ["🔧", "⚡", "🚿", "🏗️"],
+    icone: Wrench,
     cta: "Demander un devis",
-    messageDevis: "Bonjour, j'ai besoin d'un professionnel pour...",
+    message: "Bonjour, j'ai besoin d'un professionnel pour...",
+    labelProduit: "Services proposés",
   },
   location_salle: {
     titre: "Location de salle",
     sousTitre: "Espaces pour vos événements",
-    icones: ["🎉", "", "🎊", ""],
+    icone: Home,
     cta: "Réserver une salle",
-    messageDevis: "Bonjour, je souhaite réserver une salle pour...",
+    message: "Bonjour, je souhaite réserver une salle pour...",
+    labelProduit: "Salles disponibles",
   },
 };
 
-function detecterTypeService(categories: string[], nomBoutique: string): keyof typeof CONFIG_SERVICES {
-  const texte = [...categories, nomBoutique].join(" ").toLowerCase();
-  
-  if (texte.includes("location") && (texte.includes("voiture") || texte.includes("véhicule") || texte.includes("auto"))) {
-    return "location_voiture";
-  }
-  if (texte.includes("déménagement") || texte.includes("demenagement")) {
-    return "demenagement";
-  }
-  if (texte.includes("salle") || texte.includes("événement") || texte.includes("event") || texte.includes("fête")) {
-    return "location_salle";
-  }
-  return "prestataire_service";
+// Composant carte adapté pour location de voitures
+function CarteVoiture({ annonce, couleurTheme }: { annonce: Annonce; couleurTheme: string }) {
+  return (
+    <Card className="overflow-hidden border-border/50 hover:shadow-xl transition-all group">
+      <div className="relative aspect-video overflow-hidden bg-muted">
+        {annonce.photo_url ? (
+          <img 
+            src={`${annonce.photo_url}?width=600&format=webp&quality=80`} 
+            alt={annonce.nom_produit}
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center">
+            <Car className="h-16 w-16 text-muted-foreground/30" />
+          </div>
+        )}
+        <Badge className="absolute top-3 right-3 bg-white/90 text-foreground border-0">
+          {annonce.categorie}
+        </Badge>
+      </div>
+      <CardContent className="p-4 space-y-3">
+        <div>
+          <h3 className="font-bold text-lg">{annonce.nom_produit}</h3>
+          {annonce.marque && <p className="text-sm text-muted-foreground">{annonce.marque}</p>}
+        </div>
+        <div className="flex items-center justify-between pt-2 border-t border-border/50">
+          <div>
+            <p className="text-2xl font-black" style={{ color: couleurTheme }}>
+              {annonce.prix_vente.toLocaleString("fr-FR")} FCFA
+            </p>
+            <p className="text-xs text-muted-foreground">par jour</p>
+          </div>
+          <Link 
+            href={`/negocier/${annonce.id}?type=reservation&message=${encodeURIComponent("Bonjour, je souhaite réserver ce véhicule : " + annonce.nom_produit)}`}
+            className="rounded-lg px-4 py-2 text-sm font-semibold text-white transition-all hover:scale-105"
+            style={{ backgroundColor: couleurTheme }}
+          >
+            Réserver
+          </Link>
+        </div>
+      </CardContent>
+    </Card>
+  );
 }
 
-export function BoutiqueVitrineService({ boutique, categories, couleurTheme }: Props) {
-  const typeService = detecterTypeService(categories, boutique.nom_public);
-  const config = CONFIG_SERVICES[typeService];
+// Composant carte adapté pour location de salles
+function CarteSalle({ annonce, couleurTheme }: { annonce: Annonce; couleurTheme: string }) {
+  return (
+    <Card className="overflow-hidden border-border/50 hover:shadow-xl transition-all group">
+      <div className="relative aspect-video overflow-hidden bg-muted">
+        {annonce.photo_url ? (
+          <img 
+            src={`${annonce.photo_url}?width=600&format=webp&quality=80`} 
+            alt={annonce.nom_produit}
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center">
+            <Home className="h-16 w-16 text-muted-foreground/30" />
+          </div>
+        )}
+        <Badge className="absolute top-3 right-3 bg-white/90 text-foreground border-0">
+          {annonce.categorie}
+        </Badge>
+      </div>
+      <CardContent className="p-4 space-y-3">
+        <div>
+          <h3 className="font-bold text-lg">{annonce.nom_produit}</h3>
+          {annonce.description && (
+            <p className="text-sm text-muted-foreground line-clamp-2">{annonce.description}</p>
+          )}
+        </div>
+        <div className="flex items-center justify-between pt-2 border-t border-border/50">
+          <div>
+            <p className="text-2xl font-black" style={{ color: couleurTheme }}>
+              {annonce.prix_vente.toLocaleString("fr-FR")} FCFA
+            </p>
+            <p className="text-xs text-muted-foreground">par jour</p>
+          </div>
+          <Link 
+            href={`/negocier/${annonce.id}?type=reservation&message=${encodeURIComponent("Bonjour, je souhaite réserver cette salle : " + annonce.nom_produit)}`}
+            className="rounded-lg px-4 py-2 text-sm font-semibold text-white transition-all hover:scale-105"
+            style={{ backgroundColor: couleurTheme }}
+          >
+            Réserver
+          </Link>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+// Composant carte adapté pour prestataires de services
+function CartePrestation({ annonce, couleurTheme }: { annonce: Annonce; couleurTheme: string }) {
+  return (
+    <Card className="border-border/50 hover:shadow-lg transition-all">
+      <CardContent className="p-5 space-y-3">
+        <div className="flex items-start gap-3">
+          <div 
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl"
+            style={{ backgroundColor: `${couleurTheme}15` }}
+          >
+            <Wrench className="h-6 w-6" style={{ color: couleurTheme }} />
+          </div>
+          <div className="flex-1 min-w-0">
+            <h3 className="font-bold text-lg">{annonce.nom_produit}</h3>
+            {annonce.marque && <p className="text-sm text-muted-foreground">{annonce.marque}</p>}
+          </div>
+        </div>
+        {annonce.description && (
+          <p className="text-sm text-muted-foreground line-clamp-3">{annonce.description}</p>
+        )}
+        <div className="flex items-center justify-between pt-3 border-t border-border/50">
+          <div>
+            <p className="text-xl font-black" style={{ color: couleurTheme }}>
+              {annonce.prix_vente.toLocaleString("fr-FR")} FCFA
+            </p>
+            <p className="text-xs text-muted-foreground">à partir de</p>
+          </div>
+          <Link 
+            href={`/negocier/${annonce.id}?type=devis&message=${encodeURIComponent("Bonjour, j'ai besoin de ce service : " + annonce.nom_produit)}`}
+            className="rounded-lg px-4 py-2 text-sm font-semibold text-white transition-all hover:scale-105"
+            style={{ backgroundColor: couleurTheme }}
+          >
+            Demander
+          </Link>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+// Composant carte adapté pour déménagement
+function CarteDemenagement({ annonce, couleurTheme }: { annonce: Annonce; couleurTheme: string }) {
+  return (
+    <Card className="border-border/50 hover:shadow-lg transition-all">
+      <CardContent className="p-5 space-y-3">
+        <div className="flex items-start gap-3">
+          <div 
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl"
+            style={{ backgroundColor: `${couleurTheme}15` }}
+          >
+            <Truck className="h-6 w-6" style={{ color: couleurTheme }} />
+          </div>
+          <div className="flex-1 min-w-0">
+            <h3 className="font-bold text-lg">{annonce.nom_produit}</h3>
+            {annonce.marque && <p className="text-sm text-muted-foreground">{annonce.marque}</p>}
+          </div>
+        </div>
+        {annonce.description && (
+          <p className="text-sm text-muted-foreground line-clamp-3">{annonce.description}</p>
+        )}
+        <div className="flex items-center justify-between pt-3 border-t border-border/50">
+          <div>
+            <p className="text-xl font-black" style={{ color: couleurTheme }}>
+              {annonce.prix_vente.toLocaleString("fr-FR")} FCFA
+            </p>
+            <p className="text-xs text-muted-foreground">forfait</p>
+          </div>
+          <Link 
+            href={`/negocier/${annonce.id}?type=devis&message=${encodeURIComponent("Bonjour, je souhaite un devis pour : " + annonce.nom_produit)}`}
+            className="rounded-lg px-4 py-2 text-sm font-semibold text-white transition-all hover:scale-105"
+            style={{ backgroundColor: couleurTheme }}
+          >
+            Devis
+          </Link>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+export function BoutiqueVitrineService({ boutique, categories, couleurTheme, secteurActivite, annonces }: Props) {
+  const config = CONFIG_SERVICES[secteurActivite] || CONFIG_SERVICES.prestataire_service;
+  const IconePrincipale = config.icone;
+
+  // Fonction pour rendre la carte adaptée au secteur
+  function renderCarte(annonce: Annonce) {
+    switch (secteurActivite) {
+      case "location_voiture":
+        return <CarteVoiture key={annonce.id} annonce={annonce} couleurTheme={couleurTheme} />;
+      case "location_salle":
+        return <CarteSalle key={annonce.id} annonce={annonce} couleurTheme={couleurTheme} />;
+      case "demenagement":
+        return <CarteDemenagement key={annonce.id} annonce={annonce} couleurTheme={couleurTheme} />;
+      case "prestataire_service":
+      default:
+        return <CartePrestation key={annonce.id} annonce={annonce} couleurTheme={couleurTheme} />;
+    }
+  }
 
   return (
     <div className="space-y-10">
@@ -88,9 +298,12 @@ export function BoutiqueVitrineService({ boutique, categories, couleurTheme }: P
             <Badge className="mb-3 bg-white/20 text-white border-0 backdrop-blur-md">
               <CheckCircle2 className="h-3 w-3 mr-1" /> Vérifié par De-Lect
             </Badge>
-            <h1 className="text-3xl md:text-5xl font-black text-white tracking-tight drop-shadow-lg">
-              {boutique.nom_public}
-            </h1>
+            <div className="flex items-center gap-3 mb-2">
+              <IconePrincipale className="h-8 w-8 text-white" />
+              <h1 className="text-3xl md:text-5xl font-black text-white tracking-tight drop-shadow-lg">
+                {boutique.nom_public}
+              </h1>
+            </div>
             <p className="mt-2 text-lg md:text-xl text-white/90 font-medium">
               {config.sousTitre}
             </p>
@@ -104,24 +317,19 @@ export function BoutiqueVitrineService({ boutique, categories, couleurTheme }: P
         </div>
       </ScrollReveal>
 
-      {/* 2. SECTION SERVICES/PRESTATIONS */}
-      <ScrollReveal delay={100}>
-        <div>
-          <h2 className="text-2xl md:text-3xl font-bold mb-6">Nos prestations</h2>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {categories.map((cat, idx) => (
-              <Card key={idx} className="border-border/50 hover:shadow-lg transition-shadow">
-                <CardContent className="p-4 text-center">
-                  <div className="text-3xl mb-2">{config.icones[idx % 4]}</div>
-                  <p className="text-sm font-semibold">{cat}</p>
-                </CardContent>
-              </Card>
-            ))}
+      {/* 2. SECTION ANNONCES/PRODUITS ADAPTÉS */}
+      {annonces.length > 0 && (
+        <ScrollReveal delay={100}>
+          <div>
+            <h2 className="text-2xl md:text-3xl font-bold mb-6">{config.labelProduit}</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {annonces.map((annonce) => renderCarte(annonce))}
+            </div>
           </div>
-        </div>
-      </ScrollReveal>
+        </ScrollReveal>
+      )}
 
-      {/* 3. SECTION INFOS PRATIQUES */}
+      {/* 3. INFOS PRATIQUES */}
       <ScrollReveal delay={200}>
         <div className="grid md:grid-cols-3 gap-6">
           <Card className="border-border/50">
@@ -165,7 +373,7 @@ export function BoutiqueVitrineService({ boutique, categories, couleurTheme }: P
               Notre Agent IA recueille votre demande et un employé De-Lect vous recontacte sous 24h avec un devis personnalisé.
             </p>
             <Link 
-              href={`/negocier/${boutique.id}?type=devis&message=${encodeURIComponent(config.messageDevis)}`}
+              href={`/negocier/${boutique.id}?type=devis&message=${encodeURIComponent(config.message)}`}
               className="inline-flex items-center gap-2 rounded-xl px-8 py-4 text-lg font-bold text-white shadow-xl transition-all hover:scale-105 active:scale-95"
               style={{ backgroundColor: couleurTheme }}
             >
