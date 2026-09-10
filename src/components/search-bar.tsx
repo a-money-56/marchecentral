@@ -14,22 +14,25 @@ export function SearchBar() {
   }, [searchParams]);
 
   return (
-    <form 
-      action="/recherche" 
-      method="GET" 
+    <form
+      action="/recherche"
+      method="GET"
       className="relative flex w-full items-center"
     >
       <input
-        name="q" 
+        name="q"
         type="search"
         placeholder="Produit, marque, boutique..."
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        className="h-10 w-full rounded-l-lg border border-r-0 border-input bg-background px-4 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        // CORRECTION CRITIQUE : text-base (16px) empêche le zoom auto sur iOS.
+        // touch-manipulation empêche le zoom au double-tap.
+        className="h-10 w-full rounded-l-lg border border-r-0 border-input bg-background px-4 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring touch-manipulation"
       />
-      <button 
-        type="submit" 
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-r-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
+      <button
+        type="submit"
+        // CORRECTION : touch-manipulation + effet de clic professionnel (active:opacity-80)
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-r-lg bg-primary text-primary-foreground hover:bg-primary/90 active:opacity-80 transition-all touch-manipulation"
         aria-label="Rechercher"
       >
         <Search className="h-4 w-4" />

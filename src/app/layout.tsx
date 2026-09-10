@@ -21,6 +21,10 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: "#059669",
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false, // Empêche le zoom pincé global sur mobile
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
