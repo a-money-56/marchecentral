@@ -137,7 +137,7 @@ export default function NouvelleVehiculePage() {
         }),
         photo_url: photoUrls[0] || null,
         photos: photoUrls,
-        categorie: typeVendeur === "vendeur" ? "Véhicules à vendre" : "Véhicules à louer",
+categorie: "Véhicules et transport",
         prix_fournisseur: Number(prix) || 0,
         stock_quantite: 1,
         disponible: true,

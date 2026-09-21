@@ -24,7 +24,7 @@ export default async function CataloguePage() {
 
   const { data: boutique } = await admin
     .from("boutiques")
-    .select("id, nom_public, adresse")
+    .select("id, nom_public, adresse, secteur_activite") // <-- AJOUT ICI
     .eq("utilisateur_id", user.id)
     .single();
 
@@ -38,7 +38,6 @@ export default async function CataloguePage() {
     .eq("boutique_id", boutique.id)
     .order("created_at", { ascending: false });
 
-  // Demandes récentes sur les produits du vendeur
   const annoncesIds = (annonces ?? []).map((a) => a.id);
   const { data: demandesRecentes } =
     annoncesIds.length > 0

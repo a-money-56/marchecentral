@@ -41,7 +41,7 @@ type ProfilInfo = {
 };
 
 type Props = {
-  boutique: { id: string; nom_public: string; adresse: string | null };
+  boutique: { id: string; nom_public: string; adresse: string | null; secteur_activite?: string }; // <-- AJOUT ICI
   vendeurVerifie: boolean;
   annonces: Annonce[];
   demandesRecentes: DemandeSurProduit[];
@@ -138,10 +138,29 @@ export function VendeurApp({
                 </div>
               </div>
             </div>
-            <Link href="/catalogue/nouvelle" className="flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4"><path d="M5 12h14" /><path d="M12 5v14" /></svg>
-              Nouveau produit
-            </Link>
+
+            {/* LOGIQUE CONDITIONNELLE POUR LE BOUTON D'AJOUT */}
+            {(() => {
+              const secteur = (boutique as any).secteur_activite?.toLowerCase() || "";
+              const estVehicule = secteur.includes("vehicule") || secteur.includes("auto") || secteur.includes("transport");
+
+              if (estVehicule) {
+                return (
+                  <Link href="/catalogue/nouvelle-vehicule" className="flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-700">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2" /><circle cx="7" cy="17" r="2" /><circle cx="17" cy="17" r="2" /></svg>
+                    Nouveau véhicule
+                  </Link>
+                );
+              }
+
+              return (
+                <Link href="/catalogue/nouvelle" className="flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4"><path d="M5 12h14" /><path d="M12 5v14" /></svg>
+                  Nouveau produit
+                </Link>
+              );
+            })()}
+
           </div>
         </div>
 
@@ -201,9 +220,7 @@ export function VendeurApp({
                   <Card className="border-red-500/20 bg-red-500/5"><CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-red-700"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4"><circle cx="12" cy="12" r="10" /><line x1="12" x2="12" y1="8" y2="12" /><line x1="12" x2="12.01" y1="16" y2="16" /></svg>Rupture</CardTitle></CardHeader><CardContent><p className="text-3xl font-black text-red-700">{rupture}</p><p className="text-xs text-muted-foreground">à réapprovisionner</p></CardContent></Card>
                 </div>
 
-                {/* ========================================== */}
-                {/* NOUVEAU : Liste des produits pour MOBILE   */}
-                {/* ========================================== */}
+                {/* Liste des produits pour MOBILE */}
                 <div className="lg:hidden space-y-4">
                   <div className="relative">
                     <input type="search" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Rechercher dans le catalogue…" className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
@@ -220,12 +237,12 @@ export function VendeurApp({
                           <div className="flex gap-3 p-3">
                             <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-muted">
                               {a.photo_url ? (
-                                <Image 
-                                  src={a.photo_url} 
-                                  alt={a.nom_produit} 
-                                  fill 
-                                  sizes="200px" 
-                                  className="object-cover" 
+                                <Image
+                                  src={a.photo_url}
+                                  alt={a.nom_produit}
+                                  fill
+                                  sizes="200px"
+                                  className="object-cover"
                                 />
                               ) : (
                                 <div className="flex h-full w-full items-center justify-center text-xs text-muted-foreground">{a.categorie.charAt(0)}</div>
@@ -267,11 +284,11 @@ export function VendeurApp({
                           <div className="flex items-start gap-4">
                             <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-muted sm:h-24 sm:w-24">
                               {selected.photo_url ? (
-                                <Image 
-                                  src={selected.photo_url} 
-                                  alt={selected.nom_produit} 
-                                  fill 
-                                  className="object-cover" 
+                                <Image
+                                  src={selected.photo_url}
+                                  alt={selected.nom_produit}
+                                  fill
+                                  className="object-cover"
                                 />
                               ) : (
                                 <div className="flex h-full w-full items-center justify-center text-muted-foreground">—</div>
