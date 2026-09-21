@@ -1499,3 +1499,243 @@ déployée.
 - URLs stockées dans `photo_1_url` et `photo_2_url`
 
 **Tests reportés :** en attente du rétablissement Twilio (OTP SMS).
+
+
+
+
+
+
+
+
+
+
+====================================================================
+## [2026-09-16] — Fonctionnalité : Traduction Multilingue (FR/EN)
+
+**Objectif :** Permettre le basculement intégral de l'interface utilisateur entre le français et l'anglais, avec persistance de la préférence, tout en conservant l'identité visuelle (le logo "marchecentral" reste strictement identique).
+
+**Fichiers créés / Modifiés :**
+- `src/lib/translations.ts` : Dictionnaire centralisé des chaînes de caractères (Header, Footer, Panier, Produits, Catégories).
+- `src/lib/categories.ts` : Refonte en dictionnaire (`CATEGORIES_DICT`) pour traduire dynamiquement les noms de catégories tout en conservant les clés françaises pour la base de données.
+- `src/context/language-context.tsx` : Gestion d'état synchronisant `localStorage` (client) et `cookies` (serveur/SSR) avec rechargement de page pour forcer le rendu serveur dans la bonne langue.
+- `src/components/language-switcher.tsx` : Bouton sélecteur sobre (icône Globe + code langue).
+- `src/components/section-banner-client.tsx` : Composant client pour traduire les bandeaux de la page d'accueil.
+- Passage en `"use client"` et intégration du hook `useLanguage` dans : `PublicHeader`, `PublicFooter`, `CategoryNav`, `CartDrawer`, `AnnonceCard`, et `src/app/produit/[id]/page.tsx`.
+
+**Défis techniques surmontés :**
+- **Rendu Serveur (SSR) vs Client :** Les Server Components ne lisent pas le `localStorage`. Solution : sauvegarde de la langue dans un cookie HTTP + `window.location.reload()` au changement de langue pour forcer Next.js à régénérer la page avec la nouvelle langue.
+- **Bug d'encodage Windows/SSH (Accents et emojis transformés en `?`) :** Le piping PowerShell (`| cat >`) corrompait les caractères UTF-8 (comme `é`, `›`, `📍`) à cause du code page de la console Windows. 
+- **Solution définitive :** Utilisation de `scp` (Secure Copy) pour le transfert des fichiers contenant des accents/emojis, garantissant un transfert binaire pur, couplé à une vérification stricte de l'encodage "UTF-8 sans BOM" dans VS Code.
+
+**Résultat :** Traduction fluide et totale de tous les éléments d'interface (menu, footer, fiches produits, panier, catégories). Le contenu généré par les utilisateurs (noms et descriptions des produits) reste dans sa langue d'origine (français), ce qui est le comportement attendu et professionnel pour une V1.
+
+**Prochaine étape planifiée :** Système d'étoiles (Notes) sur les cartes d'annonces avec règle anti-triche.
+====================================================================
+
+
+
+
+
+
+
+
+
+
+
+
+====================================================================
+## [2026-09-16] — Fonctionnalités UI inspirées d'Alibaba/Amazon
+
+**Décision reportée :**
+- Zone publicitaire vidéo (style Amazon) — reportée à une phase ultérieure 
+  en raison de la complexité technique (stockage vidéo, bande passante, 
+  nouvelle table Supabase nécessaire). Sera réévaluée après validation 
+  des autres améliorations UI.
+
+**Fonctionnalités prioritaires retenues :**
+1. Barre de recherche dynamique avec textes + icônes rotatifs (style Alibaba)
+2. Bannière fixe "Nous écrire sur WhatsApp" en bas de page (style Alibaba)
+3. Section "Coups de cœur" avec appel à l'action WhatsApp (style Alibaba)
+
+**Objectif :** Améliorer l'attractivité visuelle et l'engagement utilisateur 
+avec des éléments professionnels et fonctionnels, sans gadgets.
+====================================================================
+
+
+
+
+
+
+
+
+
+
+
+
+====================================================================
+## [2026-09-16] — Affinages UI : Barre de recherche, Bannières WhatsApp et Navigation intelligente
+
+**Fonctionnalités livrées :**
+
+1. **Barre de recherche dynamique** (style Alibaba)
+   - Rotation de 14 textes réels (produits, services, prestataires, locations).
+   - Animation fluide "fade & slide" professionnelle à chaque changement.
+   - Suppression du placeholder statique pour un rendu épuré.
+
+2. **Bannière WhatsApp fixe** (style bannière basse Alibaba)
+   - Position fixed en bas de page, thème jaune/ambre professionnel.
+   - Animation d'entrée "slide-up" au chargement de la page.
+   - Indicateur "Live" (point pulsant) sur l'icône pour signaler la disponibilité de l'équipe.
+   - Micro-interaction de soulèvement sur le bouton principal au survol.
+   - Liens directs vers les numéros du footer (656 65 30 38).
+
+3. **Section "Coups de cœur" professionnelle**
+   - Refonte complète : suppression des éléments décoratifs "jouets".
+   - Arguments concrets (Vendeurs vérifiés, Prix négociés, Transaction sécurisée).
+   - Encart WhatsApp sobre avec horaires d'ouverture.
+
+4. **Navigation intelligente (Header)**
+   - La barre de catégories se masque automatiquement au scroll vers le bas (pour maximiser l'espace produit) et réapparaît au scroll vers le haut.
+
+**Fichiers modifiés :**
+- `src/components/search-bar-dynamic.tsx`
+- `src/components/whatsapp-banner.tsx`
+- `src/components/coups-de-coeur.tsx`
+- `src/components/public-header.tsx`
+
+**Fonctionnalité reportée :**
+- Zone publicitaire vidéo (style Amazon) — reportée à une phase ultérieure pour alléger le déploiement.
+
+**Respect des règles :**
+- Style strictement professionnel, zéro gadget.
+- Éléments réels et fonctionnels.
+- Intégration cohérente avec l'identité Marché Central.
+
+**Prochaine étape planifiée :** Système d'étoiles (Notes) sur les cartes d'annonces avec règle anti-triche.
+====================================================================
+
+
+
+
+
+
+
+
+
+
+====================================================================
+## [2026-09-17] — Améliorations UI inspirées d'Alibaba + Corrections Back-office
+
+### FONCTIONNALITÉS LIVRÉES
+
+#### 1. Barre de recherche dynamique (style Alibaba)
+- Textes rotatifs toutes les 3 secondes avec icônes colorées (Lucide)
+- 14 textes couvrant : produits électriques, BTP, prestataires, locations
+- Comportement intelligent : texte visible par défaut, disparaît au focus
+  pour laisser place à la saisie, réapparaît au blur
+- Animation fluide "fade & slide" à chaque changement
+- Texte masqué sur mobile au focus pour maximiser l'espace de saisie
+- Fichier : `src/components/search-bar-dynamic.tsx`
+
+#### 2. Bannière WhatsApp fixe (style bannière basse Alibaba)
+- Position fixed en bas de page, thème jaune/ambre professionnel
+- Vrai logo WhatsApp SVG officiel (#25D366)
+- Indicateur "Live" (point pulsant) sur l'icône
+- Icône téléphone avec effet de vibration (animation CSS)
+- Boutons "Appeler" et "Nous écrire" pleine largeur sur mobile
+- Masquée automatiquement sur pages internes (/auth, /admin, /profil,
+  /catalogue, /negocier, /demande, /boutique) via usePathname
+- z-index ajusté (z-40) pour rester sous le panier (z-[120])
+- Fichier : `src/components/whatsapp-banner.tsx`
+
+#### 3. Section "Coups de cœur" professionnelle
+- Refonte complète : suppression éléments décoratifs "jouets"
+- Arguments concrets (Vendeurs vérifiés, Prix négociés, Transaction sécurisée)
+- Encart WhatsApp sobre avec horaires d'ouverture
+- Fichier : `src/components/coups-de-coeur.tsx`
+
+#### 4. Navigation header intelligente
+- Barre de catégories se masque au scroll vers le bas (après 50px)
+- Réapparaît UNIQUEMENT quand scrollY <= 10 (tout en haut)
+- Animation fluide max-h/opacity
+- Fichier : `src/components/public-header.tsx`
+
+#### 5. Section "Services de livraison" (Recherches connexes)
+- Grille de 4 partenaires : Yango, Gozem, Joe Cargo, "Rechercher un livreur"
+- Images locales dans /public (yango.jpg, gozem.png, joe_cargo.jpg,
+  rechercher_un_livreur.jpg)
+- Fallback automatique si image ne charge pas (carré coloré + initiale)
+- Bordures subtiles (rounded-md) pour rendu professionnel
+- Fichier : `src/components/recherches-connexes.tsx`
+
+#### 6. Refonte filtres page /recherche (style Alibaba)
+- Champs Prix min/max côte à côte avec suffixe "FCFA"
+- Bouton "Appliquer" style rempli + bouton "X" outline pour effacer
+- Layout 2 lignes optimisé (Recherche+Catégorie / Prix+Tri+Boutons)
+- Champs hauteur h-11 pour confort tactile mobile
+- Titre de page dynamique avec compteur de résultats
+- Fichier : `src/app/recherche/page.tsx`
+
+#### 7. Section "Explorer les services" (Prestataires)
+- 8 cartes visuelles avec images Unsplash : Électricien, Plombier,
+  Maçon/BTP, Peintre, Carreleur, Location voitures, Salles & Événements,
+  Réparateur
+- Bannière d'appel à l'action professionnelle (border-l-4 primary)
+- Texte : "Besoin d'un professionnel pour vos travaux ?"
+- Bouton "Demander un devis" intégré
+- Fichier : `src/components/explorer-services.tsx`
+
+#### 8. Page "Demander un devis" (/devis) — Style Alibaba RFQ
+- Hero immersif : fond bleu profond (indigo-950 → blue-900) + image
+  trempée en arrière-plan
+- Badge "Devis personnalisé" avec icône FileText
+- Section "Demandes de devis fréquentes" : 3 cartes visuelles
+  (Matériel électrique, Outillage BTP, Location matériel)
+- Formulaire combiné image + texte (style Alibaba)
+- Upload d'image réel avec preview visuelle (limite 5 Mo)
+- Case à cocher "Générer avec l'IA"
+- Bouton orange vif "Rédiger la demande" (style Alibaba)
+- Envoi direct sur WhatsApp (690 87 40 86) avec message pré-rempli
+- Section témoignage client en bas de page
+- Fichiers : `src/app/devis/page.tsx`, `src/app/devis/devis-form.tsx`
+- Lien ajouté dans le footer (section "Informations")
+
+#### 9. Corrections Back-office
+- Authentification admin : migration de Supabase Auth vers vérification
+  directe du .env.local (ADMIN_EMAIL/ADMIN_PASSWORD) + cookie
+  "admin_session" (7 jours)
+- Fonction exigerAdmin() mise à jour pour lire le nouveau cookie
+- Correction boucle de redirection sur /admin/publicites (utilisait
+  encore supabase.auth.getUser())
+- Bouton de déconnexion ajouté dans le header admin (icône LogOut,
+  confirmation avant déconnexion)
+- Route API /api/admin/logout créée
+- Optimisation responsive du header admin (icônes sur mobile, texte
+  sur desktop)
+- Fichiers modifiés : guards.ts, public-header.tsx, admin-shell.tsx,
+  admin-logout-button.tsx, api/admin/auth/route.ts, api/admin/logout/route.ts
+
+#### 10. Footer et contacts
+- Restauration des contacts : 690 87 40 86, 676 63 76 58,
+  marchecentralcm@gmail.com
+- Suppression du cadre/bandeau vert autour de "Discover our sellers"
+- Fichier : `src/components/public-footer.tsx`
+
+### FONCTIONNALITÉS REPORTÉES
+- Zone publicitaire vidéo (style Amazon) — reportée pour alléger le
+  déploiement initial
+- Système d'étoiles (Notes) — reporté à la phase suivante
+
+### RÈGLES RESPECTÉES
+- Style strictement professionnel, zéro gadget
+- Éléments réels et fonctionnels
+- Intégration cohérente avec l'identité Marché Central
+- Responsive mobile-first
+- Animations subtiles et professionnelles
+- Respect du modèle "dropshipping inversé" et du "chat médié anonymisé"
+
+### PROCHAINE ÉTAPE PLANIFIÉE
+Système d'étoiles (Notes) sur les cartes d'annonces avec règle
+anti-triche (vendeur ne peut pas noter sa propre boutique, seules
+les notes clients après transaction + ajustements admin comptent).
+====================================================================

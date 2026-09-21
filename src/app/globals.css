@@ -74,6 +74,9 @@
     @apply bg-background text-foreground;
   }
 }
+body {
+  @apply bg-background text-foreground pb-20; /* 80px pour la bannière */
+}
 
 /* Masque la scrollbar horizontale de la barre de catégories */
 .no-scrollbar {
@@ -144,3 +147,41 @@
 .animate-slide-up {
   animation: slide-up 0.25s ease-out;
 }
+
+/* =========================================
+   CORRECTION ROBUSTE : ANTI-ZOOM MOBILE
+   Empêche iOS Safari et Android de zoomer 
+   automatiquement sur les champs de saisie.
+   ========================================= */
+@media screen and (max-width: 768px) {
+  input, 
+  select, 
+  textarea {
+    font-size: 16px !important;
+    /* touch-action: manipulation; est déjà géré par Tailwind, mais on le force ici au cas où */
+    touch-action: manipulation !important; 
+  }
+}
+
+/* Animation de vibration pour l'icône téléphone */
+@keyframes vibrate {
+  0%, 100% { transform: rotate(0deg); }
+  10%, 30%, 50%, 70%, 90% { transform: rotate(-12deg); }
+  20%, 40%, 60%, 80% { transform: rotate(12deg); }
+}
+
+.animate-vibrate {
+  animation: vibrate 1.5s ease-in-out infinite;
+  transform-origin: bottom center;
+  display: inline-block;
+}
+
+@layer utilities {
+  @keyframes marquee {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-33.333%); } /* Déplace exactement un tiers (un jeu complet d'éléments) pour une boucle parfaite */}
+  }
+  
+  .animate-marquee {
+    animation: marquee 40s linear infinite;
+  }

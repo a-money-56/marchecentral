@@ -7,7 +7,18 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { tauxMarge, prixVenteCalcule } from "@/lib/marge";
 
-const CATEGORIES = ["Électricité", "BTP", "Plomberie", "Réseaux & Télécom"];
+// LISTE COMPLÈTE DES CATÉGORIES (Identique à la page de création et au menu du site)
+const CATEGORIES = [
+  "Vêtements & Accessoires", "Électronique grand public", "Sports & Loisirs", "Produits de beauté",
+  "Bijoux, Lunettes & Montres", "Maison & Jardin", "Vêtements de sport & Plein air", "Chaussures & Accessoires",
+  "Bagages, Sacs, Étuis", "Emballage & Impression", "Parents, Enfants & Jouets", "Hygiène perso & Ménage",
+  "Médical & Santé", "Cadeaux & Artisanat", "Animalerie", "Fournitures de bureau", "Machines industrielles",
+  "Équipements et machines commerciaux", "Machines pour le Bâtiment & la Construction", "Construction & Immobilier",
+  "Meubles", "Lumière & Éclairage", "Électroménager", "Fournitures & Outils auto", "Pièces & Accessoires pour véhicules",
+  "Bricolage & Quincaillerie", "Énergies renouvelables", "Équipements & Fournitures Électriques", "Sûreté & sécurité",
+  "Manutention", "Instrument & Équipement de test", "Transmission d'énergie", "Composants électroniques",
+  "Véhicules et transport", "Agriculture, Aliments & Boissons", "Matières premières", "Services de fabrication", "Services"
+];
 
 type Annonce = {
   id: string;
@@ -111,6 +122,7 @@ export function AnnonceEditForm({ annonce, userId }: Props) {
           type="file"
           accept="image/png,image/jpeg,image/webp"
           onChange={onPhotoChange}
+          className="text-base touch-manipulation"
         />
         <p className="text-xs text-muted-foreground">
           Laissez vide pour conserver la photo actuelle.
@@ -122,13 +134,24 @@ export function AnnonceEditForm({ annonce, userId }: Props) {
           <label htmlFor="nom" className="text-sm font-medium">
             Nom du produit *
           </label>
-          <Input id="nom" value={nom} onChange={(e) => setNom(e.target.value)} required />
+          <Input 
+            id="nom" 
+            value={nom} 
+            onChange={(e) => setNom(e.target.value)} 
+            required 
+            className="text-base touch-manipulation"
+          />
         </div>
         <div className="space-y-2">
           <label htmlFor="marque" className="text-sm font-medium">
             Marque
           </label>
-          <Input id="marque" value={marque} onChange={(e) => setMarque(e.target.value)} />
+          <Input 
+            id="marque" 
+            value={marque} 
+            onChange={(e) => setMarque(e.target.value)} 
+            className="text-base touch-manipulation"
+          />
         </div>
       </div>
 
@@ -141,7 +164,7 @@ export function AnnonceEditForm({ annonce, userId }: Props) {
             id="categorie"
             value={categorie}
             onChange={(e) => setCategorie(e.target.value)}
-            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            className="w-full rounded-md border border-input bg-background px-3 py-2 text-base touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {CATEGORIES.map((c) => (
               <option key={c} value={c}>
@@ -161,6 +184,7 @@ export function AnnonceEditForm({ annonce, userId }: Props) {
             value={stock}
             onChange={(e) => setStock(e.target.value)}
             required
+            className="text-base touch-manipulation"
           />
         </div>
       </div>
@@ -176,6 +200,7 @@ export function AnnonceEditForm({ annonce, userId }: Props) {
           value={prix}
           onChange={(e) => setPrix(e.target.value)}
           required
+          className="text-base touch-manipulation"
         />
         {prixFournisseur > 0 && (
           <p className="rounded-md bg-accent p-2 text-sm text-accent-foreground">
@@ -193,12 +218,12 @@ export function AnnonceEditForm({ annonce, userId }: Props) {
           id="description"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+          className="w-full rounded-md border border-input bg-background px-3 py-2 text-base touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           rows={3}
         />
       </div>
 
-      <Button type="submit" className="w-full" disabled={loading}>
+      <Button type="submit" className="w-full touch-manipulation" disabled={loading}>
         {loading ? "Enregistrement…" : "Enregistrer les modifications"}
       </Button>
 

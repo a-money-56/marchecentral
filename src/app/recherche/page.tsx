@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { createSupabaseServer } from "@/lib/supabase/server";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
+import { X, SlidersHorizontal } from "lucide-react";
 
 type Props = {
   searchParams: Promise<{
@@ -19,7 +20,7 @@ type Props = {
   }>;
 };
 
-const selectClass = "h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring";
+const selectClass = "h-10 w-full rounded-lg border border-input bg-background px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 transition-all";
 
 export default async function RecherchePage({ searchParams }: Props) {
   const { q, categorie, prix_min, prix_max, tri } = await searchParams;
@@ -32,7 +33,7 @@ export default async function RecherchePage({ searchParams }: Props) {
   const { data: rowsCategories } = await supabase.from("annonces").select("categorie").eq("disponible", true);
   const listeCategories = Array.from(new Set((rowsCategories ?? []).map((r: any) => r.categorie).filter(Boolean))).sort();
 
-  // 2. Recherche des BOUTIQUES (Typage explicite ajouté ici pour corriger l'erreur TS)
+  // 2. Recherche des BOUTIQUES
   let boutiquesList: any[] = [];
   if (searchQuery.length > 0) {
     const { data: boutiquesData } = await admin
@@ -76,68 +77,138 @@ export default async function RecherchePage({ searchParams }: Props) {
   return (
     <div className="flex min-h-screen flex-col bg-muted">
       <PublicHeader />
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8">
-        {/* Filtres avancés */}
-        <Card className="mb-6">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:py-8">
+        
+        {/* Titre de la page */}
+        <div className="mb-6">
+          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
+            {searchQuery ? `Résultats pour "${searchQuery}"` : "Recherche"}
+          </h1>
+          <p className="text-sm text-muted-foreground mt-1">
+            {list.length + boutiquesList.length} résultat{(list.length + boutiquesList.length) !== 1 ? "s" : ""} trouvé{(list.length + boutiquesList.length) !== 1 ? "s" : ""}
+          </p>
+        </div>
+
+        {/* Filtres avancés — Style Alibaba optimisé */}
+        <Card className="mb-6 border-border/60 shadow-md">
           <CardContent className="pt-6">
-            <form method="GET" action="/recherche" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
-              <div className="sm:col-span-2 lg:col-span-2">
-                <Label htmlFor="q">Recherche</Label>
-                <Input id="q" type="search" name="q" defaultValue={q ?? ""} placeholder="Produit, marque, boutique…" />
+            <form method="GET" action="/recherche" className="space-y-4">
+              
+              {/* Ligne 1 : Recherche + Catégorie */}
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="sm:col-span-2">
+                  <Label htmlFor="q" className="text-xs font-semibold text-muted-foreground mb-1.5 block">
+                    🔍 Recherche
+                  </Label>
+                  <Input 
+                    id="q" 
+                    type="search" 
+                    name="q" 
+                    defaultValue={q ?? ""} 
+                    placeholder="Produit, marque, boutique…" 
+                    className="h-11 text-base"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="categorie" className="text-xs font-semibold text-muted-foreground mb-1.5 block">
+                    📂 Catégorie
+                  </Label>
+                  <select id="categorie" name="categorie" defaultValue={categorie ?? "toutes"} className={selectClass}>
+                    <option value="toutes">Toutes catégories</option>
+                    {listeCategories.map((c: any) => (<option key={c} value={c}>{c}</option>))}
+                  </select>
+                </div>
               </div>
-              <div>
-                <Label htmlFor="categorie">Catégorie</Label>
-                <select id="categorie" name="categorie" defaultValue={categorie ?? "toutes"} className={selectClass}>
-                  <option value="toutes">Toutes</option>
-                  {listeCategories.map((c: any) => (<option key={c} value={c}>{c}</option>))}
-                </select>
-              </div>
-              <div>
-                <Label htmlFor="prix_min">Prix min (FCFA)</Label>
-                <Input id="prix_min" type="number" name="prix_min" min={0} defaultValue={prix_min ?? ""} placeholder="0" />
-              </div>
-              <div>
-                <Label htmlFor="prix_max">Prix max (FCFA)</Label>
-                <Input id="prix_max" type="number" name="prix_max" min={0} defaultValue={prix_max ?? ""} placeholder="500 000" />
-              </div>
-              <div>
-                <Label htmlFor="tri">Trier par</Label>
-                <select id="tri" name="tri" defaultValue={tri ?? "recent"} className={selectClass}>
-                  <option value="recent">Plus récents</option>
-                  <option value="prix_asc">Prix croissant</option>
-                  <option value="prix_desc">Prix décroissant</option>
-                </select>
-              </div>
-              <div className="flex items-end gap-3 sm:col-span-2 lg:col-span-6">
-                <Button type="submit">Appliquer les filtres</Button>
-                {filtresActifs && (
-                  <Link href="/recherche" className="pb-2 text-sm text-muted-foreground hover:text-foreground">Réinitialiser</Link>
-                )}
+
+              {/* Ligne 2 : Prix Min/Max côte à côte (Style Alibaba) */}
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                  <Label htmlFor="prix_min" className="text-xs font-semibold text-muted-foreground mb-1.5 block">
+                    💰 Prix min
+                  </Label>
+                  <div className="relative">
+                    <Input 
+                      id="prix_min" 
+                      type="number" 
+                      name="prix_min" 
+                      min={0} 
+                      defaultValue={prix_min ?? ""} 
+                      placeholder="0"
+                      className="h-11 pr-16 font-medium"
+                    />
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-muted-foreground">
+                      FCFA
+                    </span>
+                  </div>
+                </div>
+                <div>
+                  <Label htmlFor="prix_max" className="text-xs font-semibold text-muted-foreground mb-1.5 block">
+                    💰 Prix max
+                  </Label>
+                  <div className="relative">
+                    <Input 
+                      id="prix_max" 
+                      type="number" 
+                      name="prix_max" 
+                      min={0} 
+                      defaultValue={prix_max ?? ""} 
+                      placeholder="500 000"
+                      className="h-11 pr-16 font-medium"
+                    />
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-muted-foreground">
+                      FCFA
+                    </span>
+                  </div>
+                </div>
+                <div>
+                  <Label htmlFor="tri" className="text-xs font-semibold text-muted-foreground mb-1.5 block">
+                    🔄 Trier par
+                  </Label>
+                  <select id="tri" name="tri" defaultValue={tri ?? "recent"} className={selectClass}>
+                    <option value="recent">📅 Plus récents</option>
+                    <option value="prix_asc">💵 Prix croissant</option>
+                    <option value="prix_desc"> Prix décroissant</option>
+                  </select>
+                </div>
+                
+                {/* Boutons d'action (Style Alibaba) */}
+                <div className="flex items-end gap-2">
+                  <Button type="submit" className="flex-1 h-11 bg-primary hover:bg-primary/90 font-semibold text-base shadow-md hover:shadow-lg transition-all">
+                    <SlidersHorizontal className="h-4 w-4 mr-2 hidden sm:inline" />
+                    Appliquer
+                  </Button>
+                  {filtresActifs && (
+                    <Link 
+                      href="/recherche" 
+                      className="flex h-11 items-center justify-center rounded-lg border-2 border-muted-foreground/30 bg-background px-4 text-sm font-semibold text-muted-foreground hover:bg-muted hover:text-foreground hover:border-muted-foreground/50 transition-all"
+                      title="Réinitialiser les filtres"
+                    >
+                      <X className="h-5 w-5" />
+                    </Link>
+                  )}
+                </div>
               </div>
             </form>
           </CardContent>
         </Card>
 
-        <p className="mb-4 text-sm text-muted-foreground">
-          {list.length + boutiquesList.length} résultat{(list.length + boutiquesList.length) > 1 ? "s" : ""} trouvé{(list.length + boutiquesList.length) > 1 ? "s" : ""}
-          {searchQuery ? ` pour « ${searchQuery} »` : ""}
-        </p>
-
         {/* Boutiques correspondantes */}
         {boutiquesList.length > 0 && (
-          <div className="mb-8 rounded-lg border border-primary/20 bg-primary/5 p-4">
-            <h3 className="mb-3 text-base font-semibold text-primary">Boutiques correspondantes ({boutiquesList.length})</h3>
+          <div className="mb-8 rounded-xl border-2 border-primary/20 bg-gradient-to-r from-primary/5 to-emerald-500/5 p-5 shadow-sm">
+            <h3 className="mb-4 text-lg font-bold text-primary flex items-center gap-2">
+              🏪 Boutiques correspondantes ({boutiquesList.length})
+            </h3>
             <div className="grid gap-3 sm:grid-cols-2">
               {boutiquesList.map((b: any) => (
-                <Link key={b.id} href={`/boutique/${b.id}`} className="flex items-center gap-3 rounded-lg border border-border bg-card p-3 transition-colors hover:border-primary hover:shadow-md">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-base font-bold text-primary">
+                <Link key={b.id} href={`/boutique/${b.id}`} className="group flex items-center gap-4 rounded-xl border border-border bg-card p-4 transition-all hover:border-primary hover:shadow-md hover:-translate-y-0.5">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-emerald-600 text-base font-bold text-white shadow-sm">
                     {b.nom_public.charAt(0).toUpperCase()}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold">{b.nom_public}</p>
-                    {b.adresse && <p className="truncate text-xs text-muted-foreground">{b.adresse}</p>}
+                    <p className="truncate text-base font-bold text-foreground group-hover:text-primary transition-colors">{b.nom_public}</p>
+                    {b.adresse && <p className="truncate text-xs text-muted-foreground mt-0.5">{b.adresse}</p>}
                   </div>
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 shrink-0 text-muted-foreground"><path d="m9 18 6-6-6-6" /></svg>
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5 shrink-0 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all"><path d="m9 18 6-6-6-6" /></svg>
                 </Link>
               ))}
             </div>
@@ -146,12 +217,29 @@ export default async function RecherchePage({ searchParams }: Props) {
 
         {/* Grille produits OU message vide */}
         {list.length === 0 && boutiquesList.length === 0 ? (
-          <div className="rounded-md bg-card p-8 text-center text-sm text-muted-foreground">
-            Aucun résultat pour « {searchQuery || "votre recherche"} ».
-            {filtresActifs && " Essayez d'élargir vos filtres."}
+          <div className="rounded-xl border border-border bg-card p-12 text-center shadow-sm">
+            <div className="mb-4 flex justify-center">
+              <div className="h-16 w-16 rounded-full bg-muted flex items-center justify-center">
+                <X className="h-8 w-8 text-muted-foreground" />
+              </div>
+            </div>
+            <h3 className="text-lg font-semibold text-foreground mb-2">
+              Aucun résultat pour « {searchQuery || "votre recherche"} »
+            </h3>
+            <p className="text-sm text-muted-foreground max-w-md mx-auto">
+              {filtresActifs 
+                ? "Essayez d'élargir vos filtres ou de modifier vos critères de recherche."
+                : "Essayez avec d'autres mots-clés ou catégories."}
+            </p>
+            {filtresActifs && (
+              <Link href="/recherche" className="inline-flex mt-4 items-center gap-2 text-sm font-medium text-primary hover:underline">
+                <X className="h-4 w-4" />
+                Réinitialiser les filtres
+              </Link>
+            )}
           </div>
         ) : list.length > 0 ? (
-          <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
             {list.map((a: any) => (
               <AnnonceCard key={a.id} annonce={a} termeRecherche={searchQuery} />
             ))}

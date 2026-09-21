@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image"; // <-- IMPORT NEXT.JS IMAGE
 import { useEffect, useState } from "react";
 
 type Slide = {
@@ -16,7 +17,6 @@ type Props = { slides: Slide[] };
 export function HeroSlideshow({ slides }: Props) {
   const [index, setIndex] = useState(0);
 
-  // Auto-défilement toutes les 5 secondes
   useEffect(() => {
     if (slides.length <= 1) return;
     const timer = setInterval(() => {
@@ -30,17 +30,21 @@ export function HeroSlideshow({ slides }: Props) {
   const current = slides[index];
 
   return (
-<section className="w-full overflow-hidden bg-gradient-to-br from-primary/10 via-background to-primary/5">
+    <section className="w-full overflow-hidden bg-gradient-to-br from-primary/10 via-background to-primary/5">
       <div className="mx-auto max-w-7xl px-4 py-12 md:py-20">
         <div className="grid gap-8 md:grid-cols-2 md:items-center">
-          {/* Image */}
+          
+          {/* Image optimisée avec Next.js */}
           <div className="relative aspect-square overflow-hidden rounded-2xl bg-card shadow-2xl md:aspect-[4/3]">
-            <img
+            <Image
               src={current.photo_url}
               alt={current.nom_produit}
-              className="h-full w-full object-cover transition-opacity duration-500"
+              fill
+              sizes="(max-width: 768px) 100vw, 50vw"
+              className="object-cover transition-opacity duration-500"
+              priority={index === 0} // Le premier slide se charge en priorité (LCP)
             />
-            <div className="absolute left-4 top-4 rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground">
+            <div className="absolute left-4 top-4 z-10 rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground">
               {current.categorie}
             </div>
           </div>
@@ -71,7 +75,6 @@ export function HeroSlideshow({ slides }: Props) {
               </Link>
             </div>
 
-            {/* Indicateurs de pagination */}
             {slides.length > 1 && (
               <div className="flex justify-center gap-2 md:justify-start">
                 {slides.map((_, i) => (

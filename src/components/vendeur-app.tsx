@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ProfilForm } from "@/app/profil/profil-form";
 import { LogoutButton } from "@/components/logout-button";
 import { BoutiqueEditForm } from "@/components/boutique-edit-form";
+import Image from "next/image";
 
 type Annonce = {
   id: string;
@@ -168,8 +169,8 @@ export function VendeurApp({
                       {filtered.map((a) => (
                         <li key={a.id}>
                           <button type="button" onClick={() => setSelectedId(a.id)} className={`group flex w-full items-center gap-3 rounded-xl p-2 text-left transition-colors ${selectedId === a.id ? "bg-primary/10 ring-2 ring-primary" : "hover:bg-accent"}`}>
-                            <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-muted">
-                              {a.photo_url ? <img src={`${a.photo_url}?width=100&format=webp&quality=70`} alt={a.nom_produit} className="h-full w-full object-cover" /> : <div className="flex h-full w-full items-center justify-center text-[10px] text-muted-foreground">{a.categorie.charAt(0)}</div>}
+                            <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-muted">
+                              {a.photo_url ? ( <Image src={a.photo_url} alt={a.nom_produit} fill sizes="100px" className="object-cover" /> ) : <div className="flex h-full w-full items-center justify-center text-[10px] text-muted-foreground">{a.categorie.charAt(0)}</div>}
                             </div>
                             <div className="min-w-0 flex-1">
                               <p className="truncate text-sm font-semibold">{a.nom_produit}</p>
@@ -217,9 +218,15 @@ export function VendeurApp({
                       {filtered.map((a) => (
                         <Card key={a.id} className="overflow-hidden">
                           <div className="flex gap-3 p-3">
-                            <div className="h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-muted">
+                            <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-muted">
                               {a.photo_url ? (
-                                <img src={`${a.photo_url}?width=200&format=webp&quality=75`} alt={a.nom_produit} className="h-full w-full object-cover" />
+                                <Image 
+                                  src={a.photo_url} 
+                                  alt={a.nom_produit} 
+                                  fill 
+                                  sizes="200px" 
+                                  className="object-cover" 
+                                />
                               ) : (
                                 <div className="flex h-full w-full items-center justify-center text-xs text-muted-foreground">{a.categorie.charAt(0)}</div>
                               )}
@@ -258,8 +265,17 @@ export function VendeurApp({
                       <div className="border-b border-border p-4 sm:p-6">
                         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                           <div className="flex items-start gap-4">
-                            <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-muted sm:h-24 sm:w-24">
-                              {selected.photo_url ? <img src={selected.photo_url} alt={selected.nom_produit} className="h-full w-full object-cover" /> : <div className="flex h-full w-full items-center justify-center text-muted-foreground">—</div>}
+                            <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-muted sm:h-24 sm:w-24">
+                              {selected.photo_url ? (
+                                <Image 
+                                  src={selected.photo_url} 
+                                  alt={selected.nom_produit} 
+                                  fill 
+                                  className="object-cover" 
+                                />
+                              ) : (
+                                <div className="flex h-full w-full items-center justify-center text-muted-foreground">—</div>
+                              )}
                             </div>
                             <div>
                               <p className="text-xs font-semibold uppercase tracking-wide text-primary">{selected.categorie}</p>
@@ -387,7 +403,7 @@ export function VendeurApp({
                     initialNom={boutique.nom_public}
                     initialAdresse={boutique.adresse ?? null}
                     initialTheme={(boutique as any).theme_couleur ?? null}
-                    initialSecteur={(boutique as any).secteur_activite ?? "vente_materiel"} // <-- AJOUTÉ ICI
+                    initialSecteur={(boutique as any).secteur_activite ?? "vente_materiel"}
                   />
                 </CardContent>
               </Card>

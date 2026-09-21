@@ -42,12 +42,7 @@ export function RecommandationsPerso() {
 
   return (
     <section className="mb-12">
-      <div className="mb-6">
-        <h2 className="text-2xl font-bold">Recommandés pour vous</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Basé sur vos consultations récentes
-        </p>
-      </div>
+      {/* Titre supprimé - maintenant géré par SectionBannerClient dans page.tsx */}
       <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
         {annonces.map((a) => (
           <AnnonceCard key={a.id} annonce={a} />

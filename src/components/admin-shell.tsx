@@ -3,6 +3,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { AdminNav } from "@/components/admin-nav";
+import { AdminLogoutButton } from "@/components/admin-logout-button";
+import { ExternalLink } from "lucide-react";
 
 const STORAGE_KEY = "mc_admin_theme";
 
@@ -61,11 +63,12 @@ export function AdminShell({ children }: { children: ReactNode }) {
       <header className="sticky top-0 z-10 border-b border-border bg-card shadow-sm">
         <div className="mx-auto max-w-5xl px-4">
           <div className="flex items-center justify-between py-3">
-            {/* Le logo = interrupteur clair/sombre */}
+            
+            {/* Logo (shrink-0 empêche l'écrasement sur mobile) */}
             <button
               type="button"
               onClick={onLogoClick}
-              className="text-lg font-extrabold tracking-tight"
+              className="text-base sm:text-lg font-extrabold tracking-tight shrink-0"
             >
               <span className="text-foreground">marche</span>
               <span className="text-primary">central</span>
@@ -73,16 +76,28 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 Back-office
               </span>
             </button>
-            <Link
-              href="/"
-              className="text-sm text-muted-foreground hover:text-foreground"
-            >
-              Voir le site →
-            </Link>
+            
+            {/* Groupe d'actions à droite : shrink-0 empêche le débordement */}
+            <div className="flex items-center gap-2 sm:gap-4 shrink-0">
+              
+              {/* Lien vers le site : Icône sur mobile, Texte sur PC */}
+              <Link
+                href="/"
+                className="flex items-center justify-center p-2 text-muted-foreground hover:text-foreground hover:bg-muted rounded-md transition-colors sm:p-0 sm:bg-transparent sm:hover:bg-transparent"
+                title="Voir le site public"
+              >
+                <ExternalLink className="h-5 w-5 sm:hidden" />
+                <span className="hidden text-sm sm:inline">Voir le site →</span>
+              </Link>
+
+              <AdminLogoutButton />
+            </div>
           </div>
+          
           <AdminNav />
         </div>
       </header>
+      
       <main className="mx-auto max-w-5xl px-4 py-4 md:py-6">{children}</main>
     </div>
   );

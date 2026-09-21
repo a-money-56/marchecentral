@@ -1,28 +1,26 @@
 import { NextResponse } from "next/server";
-import { createSupabaseServer } from "@/lib/supabase/server";
+import { exigerAdmin } from "@/modules/back-office/guards";
+import { createSupabaseAdmin } from "@/lib/supabase/admin";
 
-export async function POST(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> }
-) {
+type Props = { params: Promise<{ id: string }> };
+
+export async function POST(req: Request, { params }: Props) {
+  await exigerAdmin();
   const { id } = await params;
-  const supabase = await createSupabaseServer();
+  const supabase = createSupabaseAdmin();
 
-  // Récupérer l'URL de l'image pour la supprimer du storage
-  const { data: pub } = await supabase
+  // 1. Supprimer l'entrée de la base de données
+  const { error } = await supabase
     .from("publicites")
-    .select("image_url")
-    .eq("id", id)
-    .single();
+    .delete()
+    .eq("id", id);
 
-  if (pub?.image_url) {
-    const fileName = pub.image_url.split("/").pop();
-    if (fileName) {
-      await supabase.storage.from("publicites").remove([fileName]);
-    }
+  if (error) {
+    console.error("Erreur suppression publicité:", error);
+    return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
-  await supabase.from("publicites").delete().eq("id", id);
-
-  return NextResponse.redirect(new URL("/admin/publicites", request.url));
+  // 2. CORRECTION : Utiliser NEXT_PUBLIC_APP_URL pour garantir la redirection vers le bon domaine
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://marchecentral.pro";
+  return NextResponse.redirect(new URL("/admin/publicites", baseUrl));
 }
