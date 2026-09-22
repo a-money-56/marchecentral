@@ -38,6 +38,7 @@ export const CATEGORIES_DICT: Record<string, { fr: string; en: string }> = {
   "Agriculture, Aliments & Boissons": { fr: "Agriculture, Aliments & Boissons", en: "Agriculture, Food & Beverages" },
   "Matières premières": { fr: "Matières premières", en: "Raw Materials" },
   "Services de fabrication": { fr: "Services de fabrication", en: "Manufacturing Services" },
+  "Informatique & High-tech": { fr: "Informatique & High-tech", en: "IT & High-tech" }, // <-- AJOUT ICI
   "Services": { fr: "Services", en: "Services" },
 };
 
