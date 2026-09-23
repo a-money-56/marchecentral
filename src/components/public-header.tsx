@@ -54,17 +54,17 @@ export function PublicHeader() {
           </Link>
         </div>
 
-        {/* LIGNE 2 : Barre de recherche + Icônes */}
+        {/* LIGNE 2 : Barre de recherche + Icônes SUR LA MÊME LIGNE (mobile ET desktop) */}
         <div className="mx-auto max-w-7xl px-4 pb-2.5 md:pb-3">
           <div className="flex items-center gap-2 md:gap-3">
-            {/* Barre de recherche centrée - CACHÉE SUR MOBILE */}
-            <div className="hidden md:block flex-1 max-w-4xl mx-auto">
+            {/* Barre de recherche - prend l'espace restant à côté des icônes */}
+            <div className="flex-1 min-w-0 md:max-w-4xl md:mx-auto">
               <Suspense fallback={<div className="h-9 w-full rounded-full border border-white/30 bg-white/10 animate-pulse" />}>
                 <SearchBarDynamic />
               </Suspense>
             </div>
 
-            {/* Icônes à droite */}
+            {/* Icônes à droite (drapeau, panier, compte) */}
             <div className="flex items-center gap-1 md:gap-2 shrink-0">
               <LanguageSwitcher />
 
@@ -89,13 +89,6 @@ export function PublicHeader() {
                 <User className="h-4 w-4 md:h-5 md:w-5" />
               </Link>
             </div>
-          </div>
-
-          {/* Barre de recherche mobile - VISIBLE UNIQUEMENT SUR MOBILE */}
-          <div className="mt-2 md:hidden">
-            <Suspense fallback={<div className="h-9 w-full rounded-full border border-white/30 bg-white/10 animate-pulse" />}>
-              <SearchBarDynamic />
-            </Suspense>
           </div>
         </div>
       </div>
