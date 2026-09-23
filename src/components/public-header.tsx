@@ -40,7 +40,7 @@ export function PublicHeader() {
 
       {/* HEADER PRINCIPAL : TOUT EN ROUGE, 2 LIGNES COMPACTES */}
       <div className="bg-red-600">
-        {/* LIGNE 1 : Logo MARCHECENTRAL centré - TAILLE RÉDUITE */}
+        {/* LIGNE 1 : Logo MARCHECENTRAL centré */}
         <div className="mx-auto max-w-7xl px-4 py-2 md:py-2.5 text-center">
           <Link href="/" className="inline-block group">
             <div className="flex items-center justify-center gap-0">
@@ -54,11 +54,11 @@ export function PublicHeader() {
           </Link>
         </div>
 
-        {/* LIGNE 2 : Barre de recherche + Icônes - COMPACT */}
+        {/* LIGNE 2 : Barre de recherche + Icônes */}
         <div className="mx-auto max-w-7xl px-4 pb-2.5 md:pb-3">
           <div className="flex items-center gap-2 md:gap-3">
-            {/* Barre de recherche centrée */}
-            <div className="flex-1 max-w-4xl mx-auto">
+            {/* Barre de recherche centrée - CACHÉE SUR MOBILE */}
+            <div className="hidden md:block flex-1 max-w-4xl mx-auto">
               <Suspense fallback={<div className="h-9 w-full rounded-full border border-white/30 bg-white/10 animate-pulse" />}>
                 <SearchBarDynamic />
               </Suspense>
@@ -91,7 +91,7 @@ export function PublicHeader() {
             </div>
           </div>
 
-          {/* Barre de recherche mobile */}
+          {/* Barre de recherche mobile - VISIBLE UNIQUEMENT SUR MOBILE */}
           <div className="mt-2 md:hidden">
             <Suspense fallback={<div className="h-9 w-full rounded-full border border-white/30 bg-white/10 animate-pulse" />}>
               <SearchBarDynamic />
