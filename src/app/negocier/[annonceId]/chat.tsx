@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation"; // <-- 1. IMPORT AJOUTÉ
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -26,6 +27,8 @@ export function ChatNegociation({
   nomBoutique,
   termeRecherche,
 }: Props) {
+  const router = useRouter(); // <-- 2. INITIALISATION DU ROUTER
+  
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [texte, setTexte] = useState("");
@@ -110,9 +113,17 @@ export function ChatNegociation({
     <main className="flex min-h-screen flex-col bg-muted">
       <header className="sticky top-0 z-10 border-b border-border bg-card">
         <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-3">
-          <a href="/" className="text-muted-foreground hover:text-foreground">
-            ←
-          </a>
+          
+          {/* 3. REMPLACEMENT DU LIEN PAR UN BOUTON AVEC router.back() */}
+          <button 
+            onClick={() => router.back()} 
+            className="flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+            aria-label="Retour à la page précédente"
+          >
+            <span className="text-lg">←</span>
+            <span className="hidden sm:inline">Retour</span>
+          </button>
+
           <div>
             <p className="text-sm font-semibold">Négociation en cours</p>
             <p className="text-xs text-muted-foreground">
