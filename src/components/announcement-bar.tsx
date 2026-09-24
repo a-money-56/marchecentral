@@ -10,12 +10,9 @@ export function AnnouncementBar() {
     const handleScroll = () => {
       const currentScrollY = window.scrollY;
 
-      // Si on descend de plus de 50px, on masque
       if (currentScrollY > 50) {
         setIsVisible(false);
-      } 
-      // Si on est TOTALEMENT en haut de la page (0px), on réaffiche
-      else if (currentScrollY === 0) {
+      } else if (currentScrollY === 0) {
         setIsVisible(true);
       }
     };
@@ -25,16 +22,16 @@ export function AnnouncementBar() {
   }, []);
 
   return (
-    // MODIFICATION ICI : On anime max-height, py (padding-y) et opacity au lieu de translate.
-    // overflow-hidden est crucial pour que le contenu ne dépasse pas pendant la réduction.
+    // CONTENEUR EXTÉRIEUR : Gère UNIQUEMENT la hauteur et le masquage. PAS de padding ici.
     <div
       className={`bg-amber-500 text-white text-xs sm:text-sm font-semibold text-center transition-all duration-300 ease-in-out overflow-hidden ${
-        isVisible 
-          ? "max-h-24 py-2 opacity-100" 
-          : "max-h-0 py-0 opacity-0"
+        isVisible ? "max-h-24 opacity-100" : "max-h-0 opacity-0"
       }`}
     >
-      <div className="mx-auto max-w-7xl px-4 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4">
+      {/* CONTENEUR INTÉRIEUR : Gère l'espacement (padding) et le contenu. 
+          Grâce à overflow-hidden du parent, le padding est instantanément "coupé" 
+          lorsque la hauteur atteint 0, éliminant tout espace fantôme. */}
+      <div className="mx-auto max-w-7xl px-4 py-2 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4">
         <span className="flex items-center gap-1.5">
           🚚 Livraison Gratuite — Tricycle, Voiture, Moto inclus.
         </span>

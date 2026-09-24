@@ -2,12 +2,12 @@ export type Lang = 'fr' | 'en';
 
 export const translations = {
   fr: {
-    common: { back: "Retour", loading: "Chargement...", error: "Une erreur est survenue", seeAll: "Tout voir" },
+    common: { back: "Retour", loading: "Chargement...", error: "Une erreur est survenue", seeAll: "Tout voir", close: "Fermer" },
     header: { searchPlaceholder: "Produit, marque, boutique...", account: "Compte", cart: "Panier", openCart: "Ouvrir le panier" },
     cart: {
       title: "Mon Panier", emptyTitle: "Votre panier est vide", emptySubtitle: "Ajoutez des produits pour passer commande.",
       estimatedTotal: "Total estimé", whatsappBtn: "Passer la commande sur WhatsApp",
-      whatsappDisclaimer: "En cliquant, vous serez redirigé vers WhatsApp pour finaliser votre demande avec notre équipe.",
+      whatsappDisclaimer: "En cliquant, vous serez redirigé vers WhatsApp pour finaliser votre demande.",
       clearCart: "Vider le panier", remove: "Supprimer",
       whatsappMessageIntro: "Bonjour, je souhaite passer commande sur Marché Central pour :\n\n",
       whatsappMessageOutro: "\n\n*Total estimé : ", whatsappMessageEnd: " FCFA*\n\nMon nom est : ",
@@ -20,6 +20,17 @@ export const translations = {
       freeStandard: "Gratuit pour les quantités standards. Un supplément sera appliqué pour les grosses quantités.",
       securePayment: "Paiement sécurisé", refund: "Remboursement garanti",
       sameStore: "Dans la même boutique", sameCategory: "Autres vendeurs dans la même catégorie"
+    },
+    demande: {
+      title: "Suivi de ma demande", number: "Demande N°", status: "Statut",
+      created: "Créée", aTraiter: "À traiter", stockConfirme: "Stock confirmé",
+      lienEnvoye: "Lien de paiement envoyé", payee: "Payée", enLivraison: "En livraison",
+      cloturee: "Clôturée", annulee: "Annulée",
+      product: "Produit", quantity: "Quantité", total: "Total",
+      nextStep: "Prochaine étape", waitAgent: "Un agent De-Lect va vous contacter très prochainement pour confirmer la disponibilité du stock.",
+      payNow: "Payer maintenant", waitPayment: "En attente de votre paiement via le lien qui vous a été envoyé.",
+      deliveryInProgress: "Votre commande est en cours de livraison. Vous serez contacté par le livreur.",
+      finished: "Merci pour votre confiance ! Votre commande a été livrée avec succès."
     },
     home: {
       discoverSellers: "Découvrez nos vendeurs", discoverSellersSub: "Un produit de chaque boutique vérifiée",
@@ -36,12 +47,13 @@ export const translations = {
       marketing: "Agence marketing", marketingDesc: "Nous faisons la promotion de vos produits.",
       categories: "Catégories", info: "Informations", contact: "Contact",
       howItWorks: "Comment ça marche", becomeSeller: "Devenir vendeur", myAccount: "Mon compte", myCatalog: "Mon catalogue",
+      seeAll: "Tout voir", // <-- CORRECTION ICI
       verifiedSellers: "Vendeurs vérifiés", activePlatform: "Plateforme active",
       copyright: "Marché Central — Un service De-Lect Sarl, Douala, Cameroun.",
     }
   },
   en: {
-    common: { back: "Back", loading: "Loading...", error: "An error occurred", seeAll: "See all" },
+    common: { back: "Back", loading: "Loading...", error: "An error occurred", seeAll: "See all", close: "Close" },
     header: { searchPlaceholder: "Product, brand, store...", account: "Account", cart: "Cart", openCart: "Open cart" },
     cart: {
       title: "My Cart", emptyTitle: "Your cart is empty", emptySubtitle: "Add products to place an order.",
@@ -60,6 +72,17 @@ export const translations = {
       securePayment: "Secure Payment", refund: "Refund Policy",
       sameStore: "In the same store", sameCategory: "Other sellers in the same category"
     },
+    demande: {
+      title: "My Request Tracking", number: "Request N°", status: "Status",
+      created: "Created", aTraiter: "Being processed", stockConfirme: "Stock confirmed",
+      lienEnvoye: "Payment link sent", payee: "Paid", enLivraison: "In delivery",
+      cloturee: "Closed", annulee: "Cancelled",
+      product: "Product", quantity: "Quantity", total: "Total",
+      nextStep: "Next step", waitAgent: "A De-Lect agent will contact you shortly to confirm stock availability.",
+      payNow: "Pay now", waitPayment: "Waiting for your payment via the link sent to you.",
+      deliveryInProgress: "Your order is being delivered. You will be contacted by the delivery person.",
+      finished: "Thank you for your trust! Your order has been successfully delivered."
+    },
     home: {
       discoverSellers: "Discover our sellers", discoverSellersSub: "One product from each verified store",
       recommended: "Recommended for you", recommendedSub: "Based on your recent browsing",
@@ -75,6 +98,7 @@ export const translations = {
       marketing: "Marketing Agency", marketingDesc: "We promote your products.",
       categories: "Categories", info: "Information", contact: "Contact",
       howItWorks: "How it works", becomeSeller: "Become a seller", myAccount: "My Account", myCatalog: "My Catalog",
+      seeAll: "See all", // <-- CORRECTION ICI
       verifiedSellers: "Verified sellers", activePlatform: "Platform active",
       copyright: "Marché Central — A De-Lect Sarl service, Douala, Cameroon.",
     }
