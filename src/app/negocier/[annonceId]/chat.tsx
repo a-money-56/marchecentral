@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation"; // <-- 1. IMPORT AJOUTÉ
+import { useRouter } from "next/navigation";
+import { useLanguage } from "@/context/language-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -27,8 +28,9 @@ export function ChatNegociation({
   nomBoutique,
   termeRecherche,
 }: Props) {
-  const router = useRouter(); // <-- 2. INITIALISATION DU ROUTER
-  
+  const router = useRouter();
+  const { t } = useLanguage();
+
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [texte, setTexte] = useState("");
@@ -57,10 +59,10 @@ export function ChatNegociation({
         setMessages(data.messages);
         setPrenomAgente(data.prenomAgente);
       } else {
-        setError(data?.error ?? "Erreur de connexion à l'assistant.");
+        setError(data?.error ?? t.common.error);
       }
     } catch {
-      setError("Connexion impossible. Vérifiez votre réseau puis réessayez.");
+      setError(t.chat.connectionImpossible);
     } finally {
       setLoading(false);
       isInitializing.current = false;
@@ -103,7 +105,7 @@ export function ChatNegociation({
     } else {
       setMessages((m) => [
         ...m,
-        { id: `err-${Date.now()}`, role: "agent", contenu: `⚠️ ${data?.error ?? "Erreur d'envoi."}`, created_at: new Date().toISOString() },
+        { id: `err-${Date.now()}`, role: "agent", contenu: `⚠️ ${data?.error ?? t.common.error}`, created_at: new Date().toISOString() },
       ]);
     }
     setSending(false);
@@ -113,21 +115,19 @@ export function ChatNegociation({
     <main className="flex min-h-screen flex-col bg-muted">
       <header className="sticky top-0 z-10 border-b border-border bg-card">
         <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-3">
-          
-          {/* 3. REMPLACEMENT DU LIEN PAR UN BOUTON AVEC router.back() */}
-          <button 
-            onClick={() => router.back()} 
+          <button
+            onClick={() => router.back()}
             className="flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
-            aria-label="Retour à la page précédente"
+            aria-label={t.common.back}
           >
             <span className="text-lg">←</span>
-            <span className="hidden sm:inline">Retour</span>
+            <span className="hidden sm:inline">{t.common.back}</span>
           </button>
 
           <div>
-            <p className="text-sm font-semibold">Négociation en cours</p>
+            <p className="text-sm font-semibold">{t.chat.title}</p>
             <p className="text-xs text-muted-foreground">
-              {nomProduit} — Vendeur : {nomBoutique}
+              {nomProduit} — {t.product.seller} : {nomBoutique}
             </p>
           </div>
         </div>
@@ -136,33 +136,20 @@ export function ChatNegociation({
       <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-3 px-4 py-6">
         {loading ? (
           <p className="text-center text-sm text-muted-foreground">
-            Connexion à l'assistant…
+            {t.chat.connecting}
           </p>
         ) : error ? (
           <div className="rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-700">
-            <p className="font-semibold">Problème de connexion au chat</p>
+            <p className="font-semibold">{t.chat.connectionError}</p>
             <p className="mt-1">{error}</p>
-            <button
-              type="button"
-              onClick={initialiser}
-              className="mt-2 font-medium underline"
-            >
-              Réessayer
+            <button type="button" onClick={initialiser} className="mt-2 font-medium underline">
+              {t.chat.retry}
             </button>
           </div>
         ) : (
           messages.map((m) => (
-            <div
-              key={m.id}
-              className={m.role === "client" ? "flex justify-end" : "flex justify-start"}
-            >
-              <div
-                className={
-                  m.role === "client"
-                    ? "max-w-[80%] rounded-2xl bg-primary px-4 py-2 text-sm text-primary-foreground"
-                    : "max-w-[80%] rounded-2xl bg-card px-4 py-2 text-sm shadow-sm"
-                }
-              >
+            <div key={m.id} className={m.role === "client" ? "flex justify-end" : "flex justify-start"}>
+              <div className={m.role === "client" ? "max-w-[80%] rounded-2xl bg-primary px-4 py-2 text-sm text-primary-foreground" : "max-w-[80%] rounded-2xl bg-card px-4 py-2 text-sm shadow-sm"}>
                 {m.role === "agent" && prenomAgente && (
                   <p className="mb-1 text-xs font-semibold text-primary">
                     {prenomAgente} — Marché Central
@@ -176,23 +163,18 @@ export function ChatNegociation({
         {sending && (
           <div className="flex justify-start">
             <div className="rounded-2xl bg-card px-4 py-2 text-sm text-muted-foreground shadow-sm">
-              L'assistant écrit…
+              {t.chat.writing}
             </div>
           </div>
         )}
         {demande && (
           <div className="rounded-lg border border-primary/30 bg-accent p-4 text-sm text-accent-foreground">
-            <p className="font-semibold">Demande {demande.numero} créée ✅</p>
+            <p className="font-semibold">{t.chat.requestCreated} {demande.numero} ✅</p>
             <p className="mt-1 text-xs">
-              Un agent Marché Central vous contactera très vite au numéro indiqué
-              pour confirmer le stock et vous envoyer le lien de paiement au cas
-              où vous souhaiterez régler par mobile.
+              {t.chat.requestCreatedDesc}
             </p>
-            <a
-              href={`/demande/${demande.id}`}
-              className="mt-2 inline-block text-sm font-medium text-primary hover:underline"
-            >
-              Voir le suivi de ma demande →
+            <a href={`/demande/${demande.id}`} className="mt-2 inline-block text-sm font-medium text-primary hover:underline">
+              {t.chat.trackRequest} →
             </a>
           </div>
         )}
@@ -204,12 +186,11 @@ export function ChatNegociation({
           <Input
             value={texte}
             onChange={(e) => setTexte(e.target.value)}
-            placeholder="Écrivez votre message…"
+            placeholder={t.chat.writeMessage}
             disabled={sending || !!demande}
           />
-
           <Button type="submit" disabled={sending || !!demande || !texte.trim()}>
-            Envoyer
+            {t.common.send}
           </Button>
         </form>
       </footer>
