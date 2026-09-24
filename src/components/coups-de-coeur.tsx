@@ -2,12 +2,19 @@
 
 import { MessageCircle, Shield, Award, CheckCircle, ArrowRight, Phone } from "lucide-react";
 import Link from "next/link";
+import { useLanguage } from "@/context/language-context";
 
 export function CoupsDeCoeur() {
-  // CORRECTION DES NUMÉROS ICI
+  const { t, lang } = useLanguage();
+  
   const numeroWhatsApp = "237690874086";
   const numeroTelephone = "+237690874086";
-  const texteWhatsApp = "Bonjour, je suis intéressé par vos produits/services sur Marché Central";
+  
+  // Message WhatsApp adapté à la langue choisie
+  const texteWhatsApp = lang === 'fr' 
+    ? "Bonjour, je suis intéressé par vos produits/services sur Marché Central"
+    : "Hello, I am interested in your products/services on Marché Central";
+    
   const lienWhatsApp = `https://wa.me/${numeroWhatsApp}?text=${encodeURIComponent(texteWhatsApp)}`;
 
   return (
@@ -19,16 +26,13 @@ export function CoupsDeCoeur() {
           <div className="space-y-6">
             <div>
               <p className="text-sm font-semibold uppercase tracking-wider text-emerald-600 mb-2">
-                Pourquoi Marché Central
+                {t.home.whyMC}
               </p>
               <h2 className="text-3xl sm:text-4xl font-bold text-slate-900 mb-4 leading-tight">
-                La marketplace professionnelle<br />
-                du matériel au Cameroun
+                {t.home.whyMCSub}
               </h2>
               <p className="text-base text-slate-600 leading-relaxed">
-                Nous mettons en relation acheteurs et vendeurs vérifiés avec un accompagnement
-                personnalisé à chaque étape. Notre équipe est disponible pour vous conseiller
-                et faciliter vos transactions.
+                {t.home.whyMCDesc}
               </p>
             </div>
 
@@ -38,8 +42,8 @@ export function CoupsDeCoeur() {
                   <Shield className="h-5 w-5 text-emerald-700" />
                 </div>
                 <div>
-                  <h3 className="font-semibold text-slate-900">Vendeurs vérifiés</h3>
-                  <p className="text-sm text-slate-600">Toutes les boutiques sont validées par notre équipe avant publication</p>
+                  <h3 className="font-semibold text-slate-900">{t.home.verifiedSellersTitle}</h3>
+                  <p className="text-sm text-slate-600">{t.home.verifiedSellersDesc}</p>
                 </div>
               </div>
 
@@ -48,8 +52,8 @@ export function CoupsDeCoeur() {
                   <Award className="h-5 w-5 text-blue-700" />
                 </div>
                 <div>
-                  <h3 className="font-semibold text-slate-900">Prix négociés</h3>
-                  <p className="text-sm text-slate-600">Notre agent IA vous accompagne pour obtenir les meilleures conditions</p>
+                  <h3 className="font-semibold text-slate-900">{t.home.negotiatedPricesTitle}</h3>
+                  <p className="text-sm text-slate-600">{t.home.negotiatedPricesDesc}</p>
                 </div>
               </div>
 
@@ -58,8 +62,8 @@ export function CoupsDeCoeur() {
                   <CheckCircle className="h-5 w-5 text-amber-700" />
                 </div>
                 <div>
-                  <h3 className="font-semibold text-slate-900">Transaction sécurisée</h3>
-                  <p className="text-sm text-slate-600">Paiement via CinetPay et livraison organisée par De-Lect</p>
+                  <h3 className="font-semibold text-slate-900">{t.home.secureTransactionTitle}</h3>
+                  <p className="text-sm text-slate-600">{t.home.secureTransactionDesc}</p>
                 </div>
               </div>
             </div>
@@ -72,14 +76,13 @@ export function CoupsDeCoeur() {
                 <MessageCircle className="h-6 w-6 text-white" />
               </div>
               <div>
-                <h3 className="text-xl font-bold text-slate-900">Besoin d'accompagnement ?</h3>
-                <p className="text-sm text-slate-500">Notre équipe répond sous 5 minutes</p>
+                <h3 className="text-xl font-bold text-slate-900">{t.home.needHelp}</h3>
+                <p className="text-sm text-slate-500">{t.home.needHelpSub}</p>
               </div>
             </div>
 
             <p className="text-slate-600 mb-6 leading-relaxed">
-              Que vous cherchiez un produit spécifique, un prestataire de service ou que vous
-              souhaitiez devenir vendeur, notre équipe est à votre disposition pour vous guider.
+              {t.home.needHelpDesc}
             </p>
 
             <div className="space-y-3">
@@ -90,7 +93,7 @@ export function CoupsDeCoeur() {
                 className="group flex items-center justify-center gap-3 w-full px-6 py-3.5 rounded-lg bg-emerald-600 text-white font-semibold hover:bg-emerald-700 transition-all active:scale-[0.98]"
               >
                 <MessageCircle className="h-5 w-5" />
-                <span>Nous écrire sur WhatsApp</span>
+                <span>{t.home.contactWhatsApp}</span>
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
               </Link>
 
@@ -105,7 +108,7 @@ export function CoupsDeCoeur() {
 
             <div className="mt-6 pt-6 border-t border-slate-100 flex items-center gap-2 text-xs text-slate-500">
               <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span>Service disponible du lundi au samedi, 8h - 18h</span>
+              <span>{t.home.serviceHours}</span>
             </div>
           </div>
         </div>

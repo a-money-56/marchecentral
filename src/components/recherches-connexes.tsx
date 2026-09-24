@@ -1,52 +1,55 @@
 "use client";
 
 import { Truck, ExternalLink } from "lucide-react";
-
-const LIVREURS = [
-  { 
-    nom: "Yango Delivery", 
-    description: "Livraison express urbaine",
-    url: "https://yango.com/", 
-    logo: "/yango.jpg",
-    couleur: "bg-yellow-400",
-    externe: true
-  },
-  { 
-    nom: "Gozem", 
-    description: "Coursiers et livraison",
-    url: "https://gozem.com/", 
-    logo: "/gozem.png",
-    couleur: "bg-green-500",
-    externe: true
-  },
-  { 
-    nom: "Joe Cargo", 
-    description: "Fret et logistique",
-    url: "https://joecargo.com/", 
-    logo: "/joe_cargo.jpg",
-    couleur: "bg-blue-600",
-    externe: true
-  },
-  { 
-    nom: "Rechercher un livreur", 
-    description: "Trouver sur la plateforme",
-    url: "/recherche?q=livraison", 
-    logo: "/rechercher_un_livreur.jpg",
-    couleur: "bg-slate-700",
-    externe: false
-  },
-];
+import { useLanguage } from "@/context/language-context";
 
 export function RecherchesConnexes() {
+  const { t } = useLanguage();
+
+  const LIVREURS = [
+    {
+      nom: "Yango Delivery",
+      description: t.home.yangoDesc,
+      url: "https://yango.com/",
+      logo: "/yango.jpg",
+      couleur: "bg-yellow-400",
+      externe: true
+    },
+    {
+      nom: "Gozem",
+      description: t.home.gozemDesc,
+      url: "https://gozem.com/",
+      logo: "/gozem.png",
+      couleur: "bg-green-500",
+      externe: true
+    },
+    {
+      nom: "Joe Cargo",
+      description: t.home.joeCargoDesc,
+      url: "https://joecargo.com/",
+      logo: "/joe_cargo.jpg",
+      couleur: "bg-blue-600",
+      externe: true
+    },
+    {
+      nom: t.home.findCarrier,
+      description: t.home.findOnPlatform,
+      url: "/recherche?q=livraison",
+      logo: "/rechercher_un_livreur.jpg",
+      couleur: "bg-slate-700",
+      externe: false
+    },
+  ];
+
   return (
     <section className="w-full bg-white py-8 sm:py-10 border-b border-slate-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <div className="mb-6">
           <h2 className="text-xl sm:text-2xl font-bold text-slate-900 flex items-center gap-2">
             <Truck className="h-6 w-6 text-primary" />
-            Services de livraison
+            {t.home.deliveryServices}
           </h2>
-          <p className="text-sm text-slate-500 mt-1">Nos partenaires logistiques au Cameroun</p>
+          <p className="text-sm text-slate-500 mt-1">{t.home.deliveryPartners}</p>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4">
@@ -71,7 +74,7 @@ export function RecherchesConnexes() {
                   </div>
                 )}
               </div>
-              
+
               <h3 className="font-bold text-slate-900 text-xs sm:text-sm text-center line-clamp-1 group-hover:text-primary transition-colors">
                 {livreur.nom}
               </h3>
