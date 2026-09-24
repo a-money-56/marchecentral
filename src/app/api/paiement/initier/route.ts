@@ -63,7 +63,7 @@ export async function POST(req: Request) {
 
     // 4. APPEL AU VPS BRIDGE (Payload identique à BlakRock)
     const vpsIp = process.env.VPS_IP_ADDRESS || "137.74.168.229";
-    const bridgeSecret = process.env.VPS_BRIDGE_SECRET; 
+const bridgeSecret = process.env.BRIDGE_SECRET;  
 
     if (!bridgeSecret) {
       console.error("❌ Secret VPS manquant dans les variables d'environnement (.env.local)");
