@@ -78,7 +78,8 @@ export function ModalPaiementDirect({ isOpen, onClose, annonce, quantite }: Moda
   }
 
   return (
-    <div className="fixed inset-0 z-[9999] flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center sm:p-4" onClick={onClose}>
+    // MODIFICATION ICI : z-[100000] pour être strictement au-dessus de la barre mobile (z-[10000])
+    <div className="fixed inset-0 z-[1000000] flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center sm:p-4" onClick={onClose}>
       <div className="w-full max-w-md animate-slide-up rounded-t-3xl border border-border bg-card p-6 shadow-2xl sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
         
         <div className="mb-5 flex items-center justify-between">
