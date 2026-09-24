@@ -12,7 +12,7 @@ export type CartItem = {
 
 type CartContextType = {
   items: CartItem[];
-  addItem: (item: CartItem) => void;
+  addItem: (item: CartItem, openDrawer?: boolean) => void; // <-- Paramètre ajouté
   removeItem: (id: string) => void;
   clearCart: () => void;
   total: number;
@@ -26,7 +26,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [isOpen, setIsOpen] = useState(false);
 
-  // Charger le panier depuis le localStorage au démarrage
   useEffect(() => {
     try {
       const saved = localStorage.getItem("marchecentral_cart");
@@ -34,17 +33,18 @@ export function CartProvider({ children }: { children: ReactNode }) {
     } catch (e) { console.error("Erreur chargement panier", e); }
   }, []);
 
-  // Sauvegarder à chaque modification
   useEffect(() => {
     localStorage.setItem("marchecentral_cart", JSON.stringify(items));
   }, [items]);
 
-  const addItem = (item: CartItem) => {
+  const addItem = (item: CartItem, openDrawer = true) => { // <-- Valeur par défaut à true
     setItems((prev) => {
-      if (prev.find((i) => i.id === item.id)) return prev; // Déjà dans le panier
+      if (prev.find((i) => i.id === item.id)) return prev;
       return [...prev, item];
     });
-    setIsOpen(true); // Ouvre le tiroir automatiquement
+    if (openDrawer) {
+      setIsOpen(true);
+    }
   };
 
   const removeItem = (id: string) => {
