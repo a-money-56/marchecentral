@@ -22,16 +22,15 @@ export function AnnouncementBar() {
   }, []);
 
   return (
-    // CONTENEUR EXTÉRIEUR : Gère UNIQUEMENT la hauteur et le masquage. PAS de padding ici.
+    // MODIFICATION ICI : Retrait de "opacity-0" et "opacity-100"
+    // La bannière reste toujours visible (opacity implicite à 100%)
+    // Seule la hauteur change, créant un vrai effet de glissement vers le haut
     <div
-      className={`bg-amber-500 text-white text-xs sm:text-sm font-semibold text-center transition-all duration-300 ease-in-out overflow-hidden ${
-        isVisible ? "max-h-24 opacity-100" : "max-h-0 opacity-0"
+      className={`bg-amber-500 text-white text-xs sm:text-sm font-semibold text-center overflow-hidden transition-all duration-300 ease-linear ${
+        isVisible ? "h-12" : "h-0"
       }`}
     >
-      {/* CONTENEUR INTÉRIEUR : Gère l'espacement (padding) et le contenu. 
-          Grâce à overflow-hidden du parent, le padding est instantanément "coupé" 
-          lorsque la hauteur atteint 0, éliminant tout espace fantôme. */}
-      <div className="mx-auto max-w-7xl px-4 py-2 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4">
+      <div className="h-12 mx-auto max-w-7xl px-4 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4">
         <span className="flex items-center gap-1.5">
           🚚 Livraison Gratuite — Tricycle, Voiture, Moto inclus.
         </span>
