@@ -52,12 +52,15 @@ export function ModalPaiementDirect({ isOpen, onClose, annonce, quantite }: Moda
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ 
           reference: `DIRECT-${annonce.id}-${Date.now()}`, 
+          annonce_id: annonce.id,       // <-- AJOUTÉ
+          quantite: quantite,           // <-- AJOUTÉ
           nom: nom.trim(), 
           telephone: telFormate,
           montant: montantTotal,
           produit: annonce.nom_produit
         }),
       });
+
 
       const data = await res.json();
       

@@ -3,138 +3,99 @@ import { createSupabaseAdmin } from "@/lib/supabase/admin";
 
 export async function POST(req: Request) {
   try {
-    const { reference, nom, telephone } = await req.json();
-    
-    const refNorm = String(reference ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
-    const nomComplet = String(nom ?? "").trim();
-    
-    // CORRECTION 1 : On ne garde QUE les chiffres (le '+' est supprimé)
-    const telChiffresSeuls = String(telephone ?? "").replace(/[^\d]/g, "");
-    
-    // On s'assure que le numéro commence bien par 237
-    const tel = telChiffresSeuls.startsWith("237") 
-      ? telChiffresSeuls 
-      : `237${telChiffresSeuls}`;
+    const body = await req.json();
+    const { reference, annonce_id, quantite, nom, telephone, montant, produit } = body;
 
-    if (refNorm.length < 2 || !nomComplet || !tel) {
+    // 1. 🛡️ VÉRIFICATION STRICTE DU TÉLÉPHONE (Comme BlakRock)
+    const cleanPhone = String(telephone || "").replace(/\D/g, "");
+    if (!cleanPhone.startsWith("237") || cleanPhone.length !== 12) {
       return NextResponse.json(
-        { error: "Référence, nom et téléphone requis" },
+        { error: "Numéro de téléphone invalide. Format attendu : 237 suivi de 9 chiffres." }, 
         { status: 400 }
       );
     }
+    const formattedPhone = `+${cleanPhone}`;
 
-    const admin = createSupabaseAdmin();
+    const supabase = createSupabaseAdmin();
+    let finalReference = reference;
+    let transactionId = "";
 
-    // 1. Retrouver la commande par référence
-    const { data: demandes } = await admin
-      .from("demandes")
-      .select("id, numero_affichage, annonces(nom_produit, prix_vente)");
+    // 2. GESTION DES ACHATS DIRECTS (Nouveau flux)
+    if (reference && reference.startsWith("DIRECT-")) {
+      // Générer une vraie référence de commande officielle
+      finalReference = `MC-${Date.now()}-${Math.floor(Math.random() * 9999)}`;
+      transactionId = finalReference;
 
-    const correspondances = (demandes ?? []).filter((d: any) => {
-      const idNorm = (d.id as string).toLowerCase().replace(/[^a-z0-9]/g, "");
-      const numNorm = String(d.numero_affichage ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
-      return (
-        idNorm.startsWith(refNorm) ||
-        (numNorm.length > 0 && numNorm.endsWith(refNorm))
-      );
+      // Créer la demande en base de données (Statut: creee)
+      const { error: insertError } = await supabase.from("demandes").insert({
+        annonce_id: annonce_id || null,
+        numero_affichage: finalReference,
+        statut: "creee",
+        quantite: quantite || 1,
+        // Si ta table 'demandes' exige un utilisateur_id, mets null pour les invités, 
+        // ou adapte selon ta structure MCD.
+      });
+
+      if (insertError) {
+        console.error("❌ Erreur création demande:", insertError);
+        return NextResponse.json({ error: "Erreur lors de la création de la commande." }, { status: 500 });
+      }
+    } else {
+      // 3. FLUX EXISTANT : Vérifier si la référence classique existe
+      const { data: demande, error } = await supabase
+        .from("demandes")
+        .select("id, numero_affichage")
+        .eq("numero_affichage", reference)
+        .single();
+
+      if (error || !demande) {
+        return NextResponse.json({ error: "Référence introuvable" }, { status: 404 });
+      }
+      finalReference = demande.numero_affichage;
+      transactionId = demande.id;
+    }
+
+    // 4. APPEL AU VPS BRIDGE (Inspiré de BlakRock)
+    const vpsIp = process.env.VPS_IP_ADDRESS || "137.74.168.229";
+    // ⚠️ IMPORTANT : Assure-toi que VPS_BRIDGE_SECRET est défini dans ton fichier .env.local et sur le VPS
+    const bridgeSecret = process.env.VPS_BRIDGE_SECRET || "secret_par_defaut_si_pas_configure"; 
+
+    const vpsResponse = await fetch(`http://${vpsIp}:3001/initiate`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-bridge-secret": bridgeSecret,
+      },
+      body: JSON.stringify({
+        amount: montant,
+        currency: "XAF",
+        merchant_transaction_id: transactionId,
+        client_email: "client@marchecentral.cm", // Email par défaut pour les invités
+        client_first_name: nom.split(" ")[0] || "Client",
+        client_last_name: nom.split(" ").slice(1).join(" ") || "MarchéCentral",
+        client_phone_number: formattedPhone,
+        description: produit || `Commande ${finalReference}`,
+      }),
     });
 
-    if (correspondances.length !== 1) {
+    const vpsData = await vpsResponse.json();
+
+    if (!vpsResponse.ok || !vpsData.success) {
+      console.error("❌ Erreur VPS Bridge:", vpsData);
       return NextResponse.json(
-        { error: "Référence introuvable" },
-        { status: 404 }
-      );
-    }
-
-    const demande: any = correspondances[0];
-    const annonce = Array.isArray(demande.annonces) ? demande.annonces[0] : demande.annonces;
-    const montant = Number(annonce?.prix_vente ?? 0);
-    
-    if (!montant || montant <= 0) {
-      return NextResponse.json(
-        { error: "Montant indisponible ou invalide" },
-        { status: 400 }
-      );
-    }
-
-    // 2. Bloquer si déjà payée
-    const { data: paiementsExistants } = await admin
-      .from("paiements")
-      .select("statut_cinetpay")
-      .eq("demande_id", demande.id);
-
-    if ((paiementsExistants ?? []).some((p: any) => p.statut_cinetpay === "paye")) {
-      return NextResponse.json(
-        { error: "Cette commande est déjà payée" },
-        { status: 400 }
-      );
-    }
-
-    // 3. Appeler le pont de paiement
-    const parties = nomComplet.split(/\s+/).filter(Boolean);
-    
-    const prenom = parties[0] ?? "Client";
-    
-    // CORRECTION 2 : Si l'utilisateur n'a donné qu'un seul mot, on met "Client" en nom de famille 
-    // pour éviter que CinetPay ne rejette une chaîne vide.
-    const nomFamille = parties.length > 1 ? parties.slice(1).join(" ") : "Client";
-    
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://marchecentral.pro";
-
-    const bridgeRes = await fetch(
-      `${process.env.PAYMENT_BRIDGE_URL}/initiate`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-bridge-secret": process.env.PAYMENT_BRIDGE_SECRET ?? "",
-        },
-        body: JSON.stringify({
-          amount: montant,
-          demande_id: demande.id,
-          description: `Commande ${String(reference ?? "").trim().toUpperCase()} — Marché Central`,
-          client_phone_number: tel, // Envoie "237656653038" (sans le +)
-          client_first_name: prenom,
-          client_last_name: nomFamille, // Ne sera jamais vide
-          success_url: `${appUrl}/paiement/succes`,
-          failed_url: `${appUrl}/paiement/echec`,
-        }),
-      }
-    );
-
-    const bridgeData = await bridgeRes.json().catch(() => ({}));
-    
-    if (!bridgeRes.ok || !bridgeData.payment_url) {
-      console.error("❌ Erreur bridge:", {
-        status: bridgeRes.status,
-        bridgeData,
-      });
-      return NextResponse.json(
-        {
-          error: bridgeData.error ?? "Erreur du pont de paiement",
-          details: bridgeData.details ?? bridgeData,
-        },
+        { error: "Erreur passerelle de paiement", details: vpsData }, 
         { status: 502 }
       );
     }
 
-    // 4. Enregistrer le paiement en base
-    const { error: insertError } = await admin.from("paiements").insert({
-      demande_id: demande.id,
-      montant,
-      transaction_id: bridgeData.merchant_transaction_id,
-      payment_url: bridgeData.payment_url,
-      statut_cinetpay: "en_attente",
+    // 5. RETOUR RÉUSSI AU FRONTEND
+    return NextResponse.json({ 
+      payment_url: vpsData.payment_url,
+      reference: finalReference 
     });
 
-    if (insertError) {
-      console.error("❌ Erreur insertion paiement:", insertError);
-      return NextResponse.json({ error: "Erreur lors de l'enregistrement du paiement" }, { status: 500 });
-    }
-
-    return NextResponse.json({ payment_url: bridgeData.payment_url });
-  } catch (error) {
-    console.error("❌ Erreur serveur initier paiement:", error);
-    return NextResponse.json({ error: "Erreur serveur interne" }, { status: 500 });
+  } catch (error: any) {
+    console.error("❌ Erreur inattendue initiate-payment:", error);
+    return NextResponse.json({ error: "Erreur serveur: " + error.message }, { status: 500 });
   }
 }
