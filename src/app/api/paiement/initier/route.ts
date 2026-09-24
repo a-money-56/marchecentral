@@ -6,7 +6,7 @@ export async function POST(req: Request) {
     const body = await req.json();
     const { reference, annonce_id, quantite, nom, telephone, montant, produit } = body;
 
-    // 1. 🛡️ VÉRIFICATION STRICTE DU TÉLÉPHONE (Comme BlakRock)
+    // 1. 🛡️ VÉRIFICATION STRICTE DU TÉLÉPHONE (Copie conforme BlakRock)
     const cleanPhone = String(telephone || "").replace(/\D/g, "");
     if (!cleanPhone.startsWith("237") || cleanPhone.length !== 12) {
       return NextResponse.json(
@@ -17,48 +17,64 @@ export async function POST(req: Request) {
     const formattedPhone = `+${cleanPhone}`;
 
     const supabase = createSupabaseAdmin();
-    let finalReference = reference;
     let transactionId = "";
+    let finalReference = reference;
 
-    // 2. GESTION DES ACHATS DIRECTS (Nouveau flux)
+    // 2. GESTION DES ACHATS DIRECTS (Nouveau flux simplifié type BlakRock)
     if (reference && reference.startsWith("DIRECT-")) {
-      // Générer une vraie référence de commande officielle
-      finalReference = `MC-${Date.now()}-${Math.floor(Math.random() * 9999)}`;
-      transactionId = finalReference;
+      // Générer un ID unique pour cette transaction
+      transactionId = `MC-DIRECT-${Date.now()}-${Math.floor(Math.random() * 9999)}`;
+      finalReference = transactionId;
 
-      // Créer la demande en base de données (Statut: creee)
-      const { error: insertError } = await supabase.from("demandes").insert({
-        annonce_id: annonce_id || null,
-        numero_affichage: finalReference,
-        statut: "creee",
-        quantite: quantite || 1,
-        // Si ta table 'demandes' exige un utilisateur_id, mets null pour les invités, 
-        // ou adapte selon ta structure MCD.
-      });
+      // Créer la demande en base de données (Statut: creee) avec les colonnes du schéma ER
+      const { data: insertedDemande, error: insertError } = await supabase
+        .from("demandes")
+        .insert({
+          utilisateur_id: null, // Achat invité (null autorisé ou à adapter selon ta contrainte Supabase)
+          annonce_id: annonce_id || null,
+          statut: "creee",
+          date_creation: new Date().toISOString(),
+          numero_client: formattedPhone,
+          nom_entreprise_client: nom || "Client Invité",
+        })
+        .select("id")
+        .single();
 
       if (insertError) {
         console.error("❌ Erreur création demande:", insertError);
-        return NextResponse.json({ error: "Erreur lors de la création de la commande." }, { status: 500 });
+        return NextResponse.json({ error: "Erreur lors de la création de la commande en base." }, { status: 500 });
       }
+      
+      // On utilise l'ID réel de la demande créée comme merchant_transaction_id pour le VPS
+      transactionId = insertedDemande.id;
     } else {
       // 3. FLUX EXISTANT : Vérifier si la référence classique existe
       const { data: demande, error } = await supabase
         .from("demandes")
-        .select("id, numero_affichage")
-        .eq("numero_affichage", reference)
+        .select("id")
+        .eq("numero_affichage", reference) // Ou .eq("id", reference) selon ton schéma
         .single();
 
       if (error || !demande) {
         return NextResponse.json({ error: "Référence introuvable" }, { status: 404 });
       }
-      finalReference = demande.numero_affichage;
       transactionId = demande.id;
     }
 
-    // 4. APPEL AU VPS BRIDGE (Inspiré de BlakRock)
+    // 4. APPEL AU VPS BRIDGE (Payload identique à BlakRock)
     const vpsIp = process.env.VPS_IP_ADDRESS || "137.74.168.229";
-    // ⚠️ IMPORTANT : Assure-toi que VPS_BRIDGE_SECRET est défini dans ton fichier .env.local et sur le VPS
-    const bridgeSecret = process.env.VPS_BRIDGE_SECRET || "secret_par_defaut_si_pas_configure"; 
+    const bridgeSecret = process.env.VPS_BRIDGE_SECRET; 
+
+    if (!bridgeSecret) {
+      console.error("❌ Secret VPS manquant dans les variables d'environnement (.env.local)");
+      return NextResponse.json({ error: "Erreur de configuration serveur (Secret manquant)" }, { status: 500 });
+    }
+
+    console.log("🚀 Appel VPS Bridge pour:", {
+      amount: Number(montant),
+      merchant_transaction_id: transactionId,
+      client_phone_number: formattedPhone,
+    });
 
     const vpsResponse = await fetch(`http://${vpsIp}:3001/initiate`, {
       method: "POST",
@@ -67,10 +83,10 @@ export async function POST(req: Request) {
         "x-bridge-secret": bridgeSecret,
       },
       body: JSON.stringify({
-        amount: montant,
+        amount: Number(montant), // Doit être un nombre
         currency: "XAF",
         merchant_transaction_id: transactionId,
-        client_email: "client@marchecentral.cm", // Email par défaut pour les invités
+        client_email: "client@marchecentral.cm",
         client_first_name: nom.split(" ")[0] || "Client",
         client_last_name: nom.split(" ").slice(1).join(" ") || "MarchéCentral",
         client_phone_number: formattedPhone,
@@ -79,11 +95,15 @@ export async function POST(req: Request) {
     });
 
     const vpsData = await vpsResponse.json();
+    console.log("📡 Réponse brute du VPS:", vpsData);
 
     if (!vpsResponse.ok || !vpsData.success) {
-      console.error("❌ Erreur VPS Bridge:", vpsData);
+      console.error("❌ Erreur VPS Bridge détaillée:", vpsData);
       return NextResponse.json(
-        { error: "Erreur passerelle de paiement", details: vpsData }, 
+        { 
+          error: "Erreur passerelle de paiement", 
+          details: vpsData.error || "Le serveur de paiement a rejeté la requête." 
+        }, 
         { status: 502 }
       );
     }

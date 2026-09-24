@@ -52,8 +52,8 @@ export function ModalPaiementDirect({ isOpen, onClose, annonce, quantite }: Moda
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ 
           reference: `DIRECT-${annonce.id}-${Date.now()}`, 
-          annonce_id: annonce.id,       // <-- AJOUTÉ
-          quantite: quantite,           // <-- AJOUTÉ
+          annonce_id: annonce.id,
+          quantite: quantite,
           nom: nom.trim(), 
           telephone: telFormate,
           montant: montantTotal,
@@ -61,18 +61,16 @@ export function ModalPaiementDirect({ isOpen, onClose, annonce, quantite }: Moda
         }),
       });
 
-
       const data = await res.json();
       
       if (!res.ok || !data.payment_url) {
-        const msgDetail = data.details?.details?.errors
-          ? Object.entries(data.details.details.errors).map(([k, v]: any) => `${k}: ${Array.isArray(v) ? v.join(", ") : v}`).join(" · ")
-          : data.details?.details?.message ?? data.error ?? "Erreur inconnue";
-        setErreur(msgDetail);
+        // Affiche l'erreur détaillée renvoyée par le VPS pour le débogage
+        setErreur(data.details || data.error || "Erreur inconnue");
         setChargement(false);
         return;
       }
 
+      // Redirection vers CinetPay
       window.location.href = data.payment_url;
     } catch {
       setErreur("Erreur réseau. Veuillez réessayer.");
