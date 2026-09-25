@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { RandomProductGrid } from "@/components/random-product-grid";
+import { HorizontalProductScroll } from "@/components/horizontal-product-scroll";
+import { useLanguage } from "@/context/language-context";
 
 type BoutiqueInfo = { nom_public: string | null; adresse: string | null };
 
@@ -16,16 +17,8 @@ type Annonce = {
   boutiques: BoutiqueInfo[] | BoutiqueInfo | null;
 };
 
-function shuffleArray<T>(array: T[]): T[] {
-  const shuffled = [...array];
-  for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-  }
-  return shuffled;
-}
-
 export function RecommandationsPerso() {
+  const { t, lang } = useLanguage();
   const [annonces, setAnnonces] = useState<Annonce[]>([]);
 
   useEffect(() => {
@@ -36,13 +29,11 @@ export function RecommandationsPerso() {
       const cats = [...new Set(entries.map((e) => e.cat))].slice(0, 3);
       if (cats.length === 0) return;
 
-      // Cache-busting pour forcer un nouvel appel à chaque montage
       fetch(`/api/recommandations?cats=${encodeURIComponent(cats.join(","))}&limit=12&t=${Date.now()}`, { cache: 'no-store' })
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => {
           if (d && Array.isArray(d.annonces) && d.annonces.length > 0) {
-            // Mélange côté client après réception fraîche
-            setAnnonces(shuffleArray(d.annonces));
+            setAnnonces(d.annonces);
           }
         });
     } catch {
@@ -52,10 +43,14 @@ export function RecommandationsPerso() {
 
   if (annonces.length === 0) return null;
 
+  // Titres traduits dynamiquement selon la langue
+  const title = lang === 'fr' ? "Recommandés pour vous" : "Recommended for you";
+  const subtitle = lang === 'fr' ? "Basé sur vos consultations récentes" : "Based on your recent views";
+
   return (
-    <RandomProductGrid 
-      title="Recommandés pour vous" 
-      subtitle="Basé sur vos consultations récentes"
+    <HorizontalProductScroll 
+      title={title}
+      subtitle={subtitle}
       voirPlusLink="/recherche"
       annonces={annonces}
     />

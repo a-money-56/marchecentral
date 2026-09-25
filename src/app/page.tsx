@@ -12,7 +12,8 @@ import { getDecouverteVendeurs } from "@/modules/catalogue/decouverte-vendeurs";
 import { CoupsDeCoeur } from "@/components/coups-de-coeur";
 import { RecherchesConnexes } from "@/components/recherches-connexes";
 import { ExplorerServices } from "@/components/explorer-services";
-import { RandomProductGrid } from "@/components/random-product-grid";
+import { HorizontalProductScroll } from "@/components/horizontal-product-scroll";
+import { cookies } from "next/headers";
 
 type BoutiqueInfo = { nom_public: string | null; adresse: string | null };
 
@@ -29,10 +30,9 @@ type Annonce = {
 
 const TAILLE_LOT = 12;
 
-// Force Next.js à exécuter ce composant à chaque requête (pas de cache)
+// Force le rendu dynamique pour garantir l'aléatoire à chaque F5
 export const dynamic = 'force-dynamic';
 
-// Fonction de mélange (Fisher-Yates)
 function shuffleArray<T>(array: T[]): T[] {
   const shuffled = [...array];
   for (let i = shuffled.length - 1; i > 0; i--) {
@@ -44,6 +44,10 @@ function shuffleArray<T>(array: T[]): T[] {
 
 export default async function HomePage() {
   const supabase = await createSupabaseServer();
+  
+  // Lecture de la langue pour traduire les titres côté serveur
+  const cookieStore = await cookies();
+  const lang = (cookieStore.get("marchecentral_lang")?.value as 'fr' | 'en') || 'fr';
 
   // 1. Hero Slideshow
   const { data: annoncesHero } = await supabase
@@ -87,12 +91,17 @@ export default async function HomePage() {
     boutiques: Array.isArray(a.boutiques) ? a.boutiques[0] : a.boutiques,
   }));
   
+  // Mélange aléatoire de la première batch de "Tous les produits"
+  const initialesShuffled = shuffleArray(initiales);
+  
   const total = count ?? 0;
   const decouverte = await getDecouverteVendeurs();
 
-  // MÉLANGE CÔTÉ SERVEUR pour garantir l'aléatoire à chaque F5 sans flicker
-  const topShuffled = shuffleArray(top);
-  const initialesShuffled = shuffleArray(initiales);
+  // Titres traduits selon la langue
+  const titleMostDemanded = lang === 'fr' ? "Les plus demandés" : "Most demanded";
+  const subtitleMostDemanded = lang === 'fr' ? "Les produits qui génèrent le plus de demandes" : "Products generating the most requests";
+  const titleAllProducts = lang === 'fr' ? "Tous les produits" : "All products";
+  const subtitleAllProducts = lang === 'fr' ? `${total} produits disponibles — faites défiler pour charger la suite` : `${total} products available — scroll to load more`;
 
   return (
     <div className="flex min-h-screen flex-col bg-muted">
@@ -118,21 +127,24 @@ export default async function HomePage() {
           <RecommandationsPerso />
         </ScrollReveal>
 
-        {topShuffled.length > 0 && (
+        {/* SECTION "LES PLUS DEMANDÉS" : Scroll horizontal + Titres traduits */}
+        {top.length > 0 && (
           <ScrollReveal delay={100}>
-            <RandomProductGrid 
-              title="Les plus demandés" 
-              subtitle="Les produits qui génèrent le plus de demandes"
+            <HorizontalProductScroll 
+              title={titleMostDemanded}
+              subtitle={subtitleMostDemanded}
               voirPlusLink="/recherche?tri=popularite"
-              annonces={topShuffled}
+              annonces={top}
             />
           </ScrollReveal>
         )}
 
+        {/* SECTION "TOUS LES PRODUITS" : Grille infinie + Titres traduits + Aléatoire */}
         <ScrollReveal delay={100}>
           <section>
             <div className="mb-6">
-              <SectionBannerClient sectionKey="allProducts" total={total} lienVoirPlus="/recherche" fullBleed={true} />
+              <h2 className="text-xl sm:text-2xl font-bold text-slate-900">{titleAllProducts}</h2>
+              <p className="text-sm text-slate-500 mt-1">{subtitleAllProducts}</p>
             </div>
             {initialesShuffled.length === 0 ? (
               <p className="rounded-lg bg-card p-8 text-center text-sm text-muted-foreground">Aucun produit disponible pour le moment.</p>
