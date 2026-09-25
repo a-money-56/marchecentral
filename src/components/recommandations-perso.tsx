@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { HorizontalProductScroll } from "@/components/horizontal-product-scroll";
+import { RandomProductGrid } from "@/components/random-product-grid";
+
+type BoutiqueInfo = { nom_public: string | null; adresse: string | null };
 
 type Annonce = {
   id: string;
@@ -11,11 +13,11 @@ type Annonce = {
   photos?: string[] | string | null;
   categorie: string;
   prix_vente: number;
-  boutiques: { nom_public: string | null; adresse: string | null }[] | { nom_public: string | null; adresse: string | null } | null;
+  boutiques: BoutiqueInfo[] | BoutiqueInfo | null;
 };
 
 export function RecommandationsPerso() {
-  const [annonces, setAnnonces] = useState<Annonce[] | null>(null);
+  const [annonces, setAnnonces] = useState<Annonce[]>([]);
 
   useEffect(() => {
     try {
@@ -37,10 +39,10 @@ export function RecommandationsPerso() {
     }
   }, []);
 
-  if (!annonces || annonces.length === 0) return null;
+  if (annonces.length === 0) return null;
 
   return (
-    <HorizontalProductScroll 
+    <RandomProductGrid 
       title="Recommandés pour vous" 
       subtitle="Basé sur vos consultations récentes"
       voirPlusLink="/recherche"
