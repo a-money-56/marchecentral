@@ -21,9 +21,7 @@ export async function GET(req: Request) {
 
   const { data, error } = await supabase
     .from("annonces")
-    .select(
-      "id, nom_produit, marque, photo_url, categorie, prix_vente, boutiques(nom_public, adresse)",
-    )
+.select("id, nom_produit, marque, photo_url, photos, categorie, prix_vente, boutiques(nom_public, adresse)")
     .eq("disponible", true)
     .in("categorie", cats)
     .order("created_at", { ascending: false })

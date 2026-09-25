@@ -8,9 +8,11 @@ type Annonce = {
   nom_produit: string;
   marque: string | null;
   photo_url: string | null;
+  photos?: string[] | string | null; // AJOUTÉ : pour le compteur de photos
   categorie: string;
   prix_vente: number;
-  boutiques: { nom_public: string | null; adresse: string | null }[] | null;};
+  boutiques: { nom_public: string | null; adresse: string | null }[] | null;
+};
 
 type Props = {
   initial: Annonce[];
@@ -71,10 +73,7 @@ export function AnnoncesInfiniteGrid({ initial, initialHasMore }: Props) {
       </div>
 
       {hasMore ? (
-        <div
-          ref={sentinelRef}
-          className="flex items-center justify-center gap-3 py-10"
-        >
+        <div ref={sentinelRef} className="flex items-center justify-center gap-3 py-10">
           <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
           <span className="text-sm text-muted-foreground">
             {loading ? "Chargement des produits…" : "Continuez à faire défiler"}

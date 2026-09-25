@@ -15,10 +15,7 @@ export async function GET(req: Request) {
 
   const { data, error, count } = await supabase
     .from("annonces")
-    .select(
-      "id, nom_produit, marque, photo_url, categorie, prix_vente, boutiques(nom_public, adresse)",
-      { count: "exact" },
-    )
+.select("id, nom_produit, marque, photo_url, photos, categorie, prix_vente, boutiques(nom_public, adresse)")
     .eq("disponible", true)
     .order("created_at", { ascending: false })
     .range(offset, offset + limit - 1);

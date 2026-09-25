@@ -8,6 +8,7 @@ type Annonce = {
   nom_produit: string;
   marque: string | null;
   photo_url: string | null;
+  photos?: string[] | string | null; // AJOUTÉ : pour le compteur de photos
   categorie: string;
   prix_vente: number;
   boutiques: { nom_public: string | null; adresse: string | null }[] | { nom_public: string | null; adresse: string | null } | null;
@@ -24,9 +25,7 @@ export function RecommandationsPerso() {
       const cats = [...new Set(entries.map((e) => e.cat))].slice(0, 3);
       if (cats.length === 0) return;
 
-      fetch(
-        `/api/recommandations?cats=${encodeURIComponent(cats.join(","))}&limit=8`,
-      )
+      fetch(`/api/recommandations?cats=${encodeURIComponent(cats.join(","))}&limit=8`)
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => {
           if (d && Array.isArray(d.annonces) && d.annonces.length > 0) {
@@ -42,7 +41,6 @@ export function RecommandationsPerso() {
 
   return (
     <section className="mb-12">
-      {/* Titre supprimé - maintenant géré par SectionBannerClient dans page.tsx */}
       <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
         {annonces.map((a) => (
           <AnnonceCard key={a.id} annonce={a} />
