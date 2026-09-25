@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { X, Search } from "lucide-react";
 import { AnnonceCard } from "@/components/annonce-card";
 
@@ -20,7 +20,6 @@ type Props = {
   onClose: () => void;
 };
 
-// Fonction de mélange aléatoire
 function shuffleArray<T>(array: T[]): T[] {
   const shuffled = [...array];
   for (let i = shuffled.length - 1; i > 0; i--) {
@@ -36,46 +35,36 @@ export function ExplorerOverlay({ onClose }: Props) {
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
+  
   const offsetRef = useRef(0);
   const loadingRef = useRef(false);
   const sentinelRef = useRef<HTMLDivElement>(null);
+  const isInitialMount = useRef(true);
 
-  // Debounce pour la recherche (300ms)
-  useEffect(() => {
-    const timer = setTimeout(() => setDebouncedSearch(search), 300);
-    return () => clearTimeout(timer);
-  }, [search]);
-
-  // Reset quand la recherche change
-  useEffect(() => {
-    setItems([]);
-    offsetRef.current = 0;
-    setHasMore(true);
-    loadingRef.current = false;
-  }, [debouncedSearch]);
-
-  const chargerPlus = useCallback(async () => {
-    if (loadingRef.current || !hasMore) return;
+  // Fonction de fetch robuste et isolée
+  const fetchAnnonces = async (currentOffset: number, currentSearch: string) => {
+    if (loadingRef.current) return;
     loadingRef.current = true;
     setLoading(true);
+    
     try {
       const params = new URLSearchParams({
-        offset: offsetRef.current.toString(),
+        offset: currentOffset.toString(),
         limit: "12",
       });
-      if (debouncedSearch) params.set("q", debouncedSearch);
+      if (currentSearch) params.set("q", currentSearch);
 
       const res = await fetch(`/api/explorer?${params.toString()}`);
       if (res.ok) {
         const data = await res.json();
         let lot: Annonce[] = data.annonces ?? [];
         
-        // Mélange aléatoire uniquement si on est au début et qu'il n'y a pas de recherche
-        if (offsetRef.current === 0 && !debouncedSearch) {
+        // Mélange aléatoire uniquement au premier chargement sans recherche
+        if (currentOffset === 0 && !currentSearch) {
           lot = shuffleArray(lot);
         }
 
-        // CORRECTION : On filtre les doublons avant d'ajouter à la liste
+        // Filtrage des doublons
         setItems((prev) => {
           const existingIds = new Set(prev.map(item => item.id));
           const newItems = lot.filter(item => !existingIds.has(item.id));
@@ -87,30 +76,56 @@ export function ExplorerOverlay({ onClose }: Props) {
       } else {
         setHasMore(false);
       }
-    } catch {
+    } catch (error) {
+      console.error("Erreur chargement explorateur:", error);
       setHasMore(false);
     } finally {
       setLoading(false);
       loadingRef.current = false;
     }
-  }, [debouncedSearch, hasMore]);
+  };
 
+  // 1. Debounce pour la recherche (300ms)
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search), 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  // 2. Chargement initial garanti au montage du composant
+  useEffect(() => {
+    fetchAnnonces(0, "");
+  }, []);
+
+  // 3. Rechargement quand la recherche change (avec garde pour éviter le double fetch au montage)
+  useEffect(() => {
+    if (isInitialMount.current) {
+      isInitialMount.current = false;
+      return;
+    }
+    setItems([]);
+    offsetRef.current = 0;
+    setHasMore(true);
+    loadingRef.current = false;
+    fetchAnnonces(0, debouncedSearch);
+  }, [debouncedSearch]);
+
+  // 4. Observateur pour le scroll infini
   useEffect(() => {
     if (!hasMore) return;
     const node = sentinelRef.current;
     if (!node) return;
+    
     const observer = new IntersectionObserver(
-      (entries) => { if (entries[0].isIntersecting) chargerPlus(); },
+      (entries) => { 
+        if (entries[0].isIntersecting) {
+          fetchAnnonces(offsetRef.current, debouncedSearch);
+        } 
+      },
       { rootMargin: "400px" }
     );
     observer.observe(node);
     return () => observer.disconnect();
-  }, [hasMore, chargerPlus]);
-
-  // Charger le premier lot au montage
-  useEffect(() => {
-    if (items.length === 0 && !loadingRef.current) chargerPlus();
-  }, []);
+  }, [hasMore, debouncedSearch]);
 
   return (
     <div className="fixed inset-0 z-[100002] bg-white flex flex-col animate-in fade-in duration-300">
@@ -145,7 +160,6 @@ export function ExplorerOverlay({ onClose }: Props) {
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4 max-w-7xl mx-auto">
             {Array.isArray(items) && items.map((a, index) => (
-              // CORRECTION : Utilisation d'une clé composite pour éviter l'erreur React
               <AnnonceCard key={`${a.id}-${index}`} annonce={a} />
             ))}
           </div>
