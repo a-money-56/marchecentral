@@ -14,15 +14,17 @@ import { CoupsDeCoeur } from "@/components/coups-de-coeur";
 import { RecherchesConnexes } from "@/components/recherches-connexes";
 import { ExplorerServices } from "@/components/explorer-services";
 
+type BoutiqueInfo = { nom_public: string | null; adresse: string | null };
+
 type Annonce = {
   id: string;
   nom_produit: string;
   marque: string | null;
   photo_url: string | null;
-  photos?: string[] | null; // AJOUTÉ
+  photos?: string[] | string | null; // AJOUTÉ : pour le compteur de photos
   categorie: string;
   prix_vente: number;
-  boutiques: { nom_public: string | null; adresse: string | null } | { nom_public: string | null; adresse: string | null }[] | null;
+  boutiques: BoutiqueInfo[] | BoutiqueInfo | null;
 };
 
 const TAILLE_LOT = 12;
@@ -30,27 +32,51 @@ const TAILLE_LOT = 12;
 export default async function HomePage() {
   const supabase = await createSupabaseServer();
 
+  // 1. Hero Slideshow
   const { data: annoncesHero } = await supabase
-    .from("annonces").select("id, nom_produit, photo_url, photos, categorie, prix_vente") // AJOUTÉ: photos
-    .eq("disponible", true).not("photo_url", "is", null).order("created_at", { ascending: false }).limit(4);
+    .from("annonces")
+    .select("id, nom_produit, photo_url, photos, categorie, prix_vente")
+    .eq("disponible", true)
+    .not("photo_url", "is", null)
+    .order("created_at", { ascending: false })
+    .limit(4);
 
+  // 2. Les plus demandés (CORRECTION ROBUSTE POUR RÉCUPÉRER 'photos')
   const { data: topDemandes } = await supabase.rpc("top_annonces_demandees", { n: 8 });
+  
+  let top: Annonce[] = [];
+  if (topDemandes && topDemandes.length > 0) {
+    const ids = topDemandes.map((t: any) => t.id);
+    const { data: annoncesCompletes } = await supabase
+      .from("annonces")
+      .select("id, nom_produit, marque, photo_url, photos, categorie, prix_vente, boutiques(nom_public, adresse)")
+      .in("id", ids);
+    
+    if (annoncesCompletes) {
+      // On remet dans l'ordre d'origine du RPC si nécessaire, ou on garde l'ordre de la requête
+      top = annoncesCompletes.map((a: any) => ({
+        ...a,
+        boutiques: Array.isArray(a.boutiques) ? a.boutiques[0] : a.boutiques,
+      }));
+    }
+  }
 
+  // 3. Tous les produits (Grille infinie)
   const { data: annoncesInitiales, count } = await supabase
-    .from("annonces").select("id, nom_produit, marque, photo_url, photos, categorie, prix_vente, boutiques(nom_public, adresse)", { count: "exact" }) // AJOUTÉ: photos
-    .eq("disponible", true).order("created_at", { ascending: false }).range(0, TAILLE_LOT - 1);
+    .from("annonces")
+    .select("id, nom_produit, marque, photo_url, photos, categorie, prix_vente, boutiques(nom_public, adresse)", { count: "exact" })
+    .eq("disponible", true)
+    .order("created_at", { ascending: false })
+    .range(0, TAILLE_LOT - 1);
 
   const slides = annoncesHero ?? [];
-  const initiales = annoncesInitiales ?? [];
+  const initiales = (annoncesInitiales ?? []).map((a: any) => ({
+    ...a,
+    boutiques: Array.isArray(a.boutiques) ? a.boutiques[0] : a.boutiques,
+  }));
+  
   const total = count ?? 0;
   const decouverte = await getDecouverteVendeurs();
-
-  const top = (topDemandes ?? []).map((t: any) => ({
-    id: t.id as string, nom_produit: t.nom_produit as string, marque: (t.marque as string | null) ?? null,
-    photo_url: (t.photo_url as string | null) ?? null, photos: (t.photos as string[] | null) ?? null, // AJOUTÉ: photos
-    categorie: t.categorie as string, prix_vente: Number(t.prix_vente),
-    boutiques: { nom_public: (t.boutique_nom as string | null) ?? null, adresse: (t.boutique_adresse as string | null) ?? null },
-  }));
 
   return (
     <div className="flex min-h-screen flex-col bg-muted">
@@ -66,7 +92,7 @@ export default async function HomePage() {
               </div>
               <VendeursCarousel items={decouverte} />
             </section>
-            </ScrollReveal>
+          </ScrollReveal>
         )}
 
         <PubliciteCarousel />
@@ -88,7 +114,9 @@ export default async function HomePage() {
                 <SectionBannerClient sectionKey="mostDemanded" lienVoirPlus="/recherche?tri=popularite" fullBleed={true} />
               </div>
               <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
-                {top.map((a: Annonce) => <AnnonceCard key={a.id} annonce={a} />)}
+                {top.map((a: Annonce) => (
+                  <AnnonceCard key={a.id} annonce={a} />
+                ))}
               </div>
             </section>
           </ScrollReveal>
@@ -106,6 +134,7 @@ export default async function HomePage() {
             )}
           </section>
         </ScrollReveal>
+        
         <CoupsDeCoeur />
         <RecherchesConnexes />
       </main>
