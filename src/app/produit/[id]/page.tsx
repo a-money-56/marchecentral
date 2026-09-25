@@ -10,6 +10,7 @@ import { GaleriePhotos } from "@/components/galerie-photos";
 import { getCategoryName } from "@/lib/categories";
 import { translations } from "@/lib/translations";
 import { ProductActions } from "@/components/product-actions";
+import { TrustBadges } from "@/components/trust-badges"; // AJOUTÉ
 import { MapPin, Truck, ShieldCheck, RefreshCcw, Star, Zap } from "lucide-react";
 
 type Props = { params: Promise<{ id: string }> };
@@ -41,7 +42,7 @@ export default async function ProduitPage({ params }: Props) {
 
   const { data: similaires } = await supabase
     .from("annonces")
-    .select("id, nom_produit, marque, photo_url, photos, categorie, prix_vente, boutiques(nom_public, adresse)") // AJOUTÉ: photos
+    .select("id, nom_produit, marque, photo_url, photos, categorie, prix_vente, boutiques(nom_public, adresse)")
     .eq("disponible", true)
     .eq("categorie", annonce.categorie)
     .neq("id", id)
@@ -50,7 +51,7 @@ export default async function ProduitPage({ params }: Props) {
 
   const { data: memeBoutique } = await supabase
     .from("annonces")
-    .select("id, nom_produit, marque, photo_url, photos, categorie, prix_vente, boutiques(nom_public, adresse)") // AJOUTÉ: photos
+    .select("id, nom_produit, marque, photo_url, photos, categorie, prix_vente, boutiques(nom_public, adresse)")
     .eq("disponible", true)
     .eq("boutique_id", annonce.boutique_id)
     .neq("id", id)
@@ -138,24 +139,27 @@ export default async function ProduitPage({ params }: Props) {
               </CardContent>
             </Card>
 
-            <Card className="border-slate-200 bg-slate-50/50">
-              <CardContent className="p-4">
-                <p className="text-xs font-semibold text-slate-500 uppercase mb-2">{t.product.seller}</p>
-                <div className="flex items-start gap-3">
-                  <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-lg shrink-0">
-                    {boutiqueNom.charAt(0).toUpperCase()}
+            {/* TÂCHE 1 : Carte Vendeur rendue cliquable avec un Link */}
+            <Link href={`/boutique/${annonce.boutique_id}`} className="block group">
+              <Card className="border-slate-200 bg-slate-50/50 transition-all group-hover:border-primary group-hover:shadow-md">
+                <CardContent className="p-4">
+                  <p className="text-xs font-semibold text-slate-500 uppercase mb-2">{t.product.seller}</p>
+                  <div className="flex items-start gap-3">
+                    <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-lg shrink-0">
+                      {boutiqueNom.charAt(0).toUpperCase()}
+                    </div>
+                    <div className="flex-1">
+                      <p className="font-semibold text-slate-900 group-hover:text-primary transition-colors">{boutiqueNom}</p>
+                      {boutique?.adresse && (
+                        <p className="text-xs text-slate-500 mt-1 flex items-center gap-1">
+                          <MapPin className="h-3 w-3" /> {boutique.adresse}
+                        </p>
+                      )}
+                    </div>
                   </div>
-                  <div>
-                    <p className="font-semibold text-slate-900">{boutiqueNom}</p>
-                    {boutique?.adresse && (
-                      <p className="text-xs text-slate-500 mt-1 flex items-center gap-1">
-                        <MapPin className="h-3 w-3" /> {boutique.adresse}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+                </CardContent>
+              </Card>
+            </Link>
 
             <Card className="border-slate-200 overflow-hidden">
               <CardContent className="p-0">
@@ -210,16 +214,9 @@ export default async function ProduitPage({ params }: Props) {
               </CardContent>
             </Card>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div className="flex items-center gap-2 p-3 rounded-lg border border-slate-200 bg-white">
-                <ShieldCheck className="h-5 w-5 text-emerald-600 shrink-0" />
-                <span className="text-xs font-semibold text-slate-700">{t.productDetail.securePayment}</span>
-              </div>
-              <div className="flex items-center gap-2 p-3 rounded-lg border border-slate-200 bg-white">
-                <RefreshCcw className="h-5 w-5 text-blue-600 shrink-0" />
-                <span className="text-xs font-semibold text-slate-700">{t.productDetail.refund}</span>
-              </div>
-            </div>
+            {/* TÂCHES 2 & 3 : Remplacement des badges statiques par le composant cliquable */}
+            <TrustBadges />
+            
           </div>
         </div>
 
