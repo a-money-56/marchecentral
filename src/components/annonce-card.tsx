@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useRef } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { useCart } from "@/context/cart-context";
@@ -15,6 +14,7 @@ type Annonce = {
   nom_produit: string;
   marque: string | null;
   photo_url: string | null;
+  photos?: string[] | string | null; // Peut être un tableau ou une chaîne JSON
   categorie: string;
   prix_vente: number;
   boutiques: BoutiqueInfo[] | BoutiqueInfo | null;
@@ -39,8 +39,26 @@ export function AnnonceCard({ annonce, termeRecherche }: Props) {
   const nomBoutique = boutique?.nom_public ?? "Boutique partenaire";
   const adresseBoutique = boutique?.adresse ?? null;
 
+  // --- CORRECTION 1 : Calcul robuste du nombre de photos ---
+  let photoCount = 0;
+  if (Array.isArray(annonce.photos)) {
+    photoCount = annonce.photos.length;
+  } else if (typeof annonce.photos === 'string') {
+    try {
+      const parsed = JSON.parse(annonce.photos);
+      if (Array.isArray(parsed)) photoCount = parsed.length;
+    } catch (e) { /* Ignore parsing errors */ }
+  }
+  // Fallback à 1 si on a au moins une photo_url mais pas de tableau
+  if (photoCount === 0 && annonce.photo_url) photoCount = 1;
+
+  // --- CORRECTION 3 : Troncature de l'adresse (1er mot seulement) ---
+  // Ex: "makepe bloc l..." -> "makepe" | "Akwa, rue Pau" -> "Akwa"
+  const shortAddress = adresseBoutique ? adresseBoutique.split(/[\s,]+/)[0] : null;
+
   const handleToggleCart = (e: React.MouseEvent) => {
     e.preventDefault();
+    e.stopPropagation(); // Empêche la navigation
     if (isInCart) {
       removeItem(annonce.id);
     } else {
@@ -50,20 +68,19 @@ export function AnnonceCard({ annonce, termeRecherche }: Props) {
         prix_vente: annonce.prix_vente,
         photo_url: annonce.photo_url,
         boutique_nom: nomBoutique,
-      }, true); // Ici, on ouvre le panier normalement
+      }, true);
     }
   };
 
   const handleBuy = (e: React.MouseEvent) => {
     e.preventDefault();
+    e.stopPropagation(); // Empêche la navigation
     if (isFlying || !btnRef.current) return;
 
-    // 1. Calculer la position de départ
     const rect = btnRef.current.getBoundingClientRect();
     setStartPos({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
     setIsFlying(true);
 
-    // 2. Ajouter au panier SANS l'ouvrir (openDrawer = false)
     addItem({
       id: annonce.id,
       nom_produit: annonce.nom_produit,
@@ -72,17 +89,22 @@ export function AnnonceCard({ annonce, termeRecherche }: Props) {
       boutique_nom: nomBoutique,
     }, false);
 
-    // 3. Délai très court (250ms) pour laisser l'effet visuel se jouer, puis redirection
     setTimeout(() => {
       setIsFlying(false);
       router.push(`/produit/${annonce.id}`);
     }, 250);
   };
 
+  const handleCardClick = () => {
+    router.push(`/produit/${annonce.id}`);
+  };
+
   return (
-    <div className="group flex flex-col h-full overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md relative">
-      
-      {/* ÉLÉMENT D'ANIMATION "FLY" (Version ultra-rapide 250ms) */}
+    // --- CORRECTION 2 : Utilisation de div + onClick au lieu de Link pour éviter les conflits avec les boutons ---
+    <div
+      onClick={handleCardClick}
+      className="group flex flex-col h-full overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md relative cursor-pointer"
+    >
       {isFlying && annonce.photo_url && (
         <div
           className="fixed z-[9999] rounded-full overflow-hidden border-2 border-primary bg-white shadow-2xl pointer-events-none"
@@ -93,7 +115,7 @@ export function AnnonceCard({ annonce, termeRecherche }: Props) {
             height: '32px',
             transition: 'all 0.25s ease-in',
             ...(isFlying ? {
-              left: 'calc(100vw - 60px)', // Cible approximative du panier
+              left: 'calc(100vw - 60px)',
               top: '20px',
               width: '12px',
               height: '12px',
@@ -105,8 +127,7 @@ export function AnnonceCard({ annonce, termeRecherche }: Props) {
         </div>
       )}
 
-      {/* Zone Image */}
-      <Link href={`/produit/${annonce.id}`} className="relative block aspect-square w-full overflow-hidden bg-slate-100">
+      <div className="relative block aspect-square w-full overflow-hidden bg-slate-100">
         {annonce.photo_url ? (
           <Image
             src={annonce.photo_url}
@@ -122,8 +143,9 @@ export function AnnonceCard({ annonce, termeRecherche }: Props) {
           </div>
         )}
 
+        {/* Affichage du VRAI nombre de photos */}
         <div className="absolute top-1.5 left-1.5 flex items-center gap-0.5 rounded-full bg-black/60 px-1.5 py-0.5 text-[9px] font-medium text-white backdrop-blur-sm z-10">
-          <Camera className="h-2.5 w-2.5" /> 1
+          <Camera className="h-2.5 w-2.5" /> {photoCount}
         </div>
 
         <button
@@ -137,16 +159,12 @@ export function AnnonceCard({ annonce, termeRecherche }: Props) {
         >
           <Heart className={`h-3.5 w-3.5 ${isInCart ? "fill-current" : ""}`} />
         </button>
-      </Link>
+      </div>
 
-      {/* Contenu */}
       <div className="flex flex-1 flex-col p-2.5 sm:p-3">
-        <Link
-          href={`/produit/${annonce.id}`}
-          className="line-clamp-2 block h-[2.5rem] text-xs sm:text-sm font-medium text-slate-900 hover:text-primary transition-colors leading-tight"
-        >
+        <div className="line-clamp-2 block h-[2.5rem] text-xs sm:text-sm font-medium text-slate-900 leading-tight group-hover:text-primary transition-colors">
           {annonce.nom_produit}
-        </Link>
+        </div>
 
         <div className="h-[0.875rem] mt-1">
           {annonce.marque && (
@@ -178,23 +196,23 @@ export function AnnonceCard({ annonce, termeRecherche }: Props) {
           </div>
 
           <div className="h-[0.75rem] mt-0.5">
-            {adresseBoutique && (
+            {/* Affichage du 1er mot de l'adresse uniquement */}
+            {shortAddress && (
               <p className="flex items-center gap-0.5 truncate text-[9px] sm:text-[10px] text-slate-400">
                 <MapPin className="h-2.5 w-2.5 shrink-0" />
-                <span className="truncate">{adresseBoutique}</span>
+                <span className="truncate">{shortAddress}</span>
               </p>
             )}
           </div>
         </div>
 
-        {/* BOUTON BUY ÉPURÉ (Sans icône panier) */}
         <button
           ref={btnRef}
           onClick={handleBuy}
           disabled={isFlying}
           className={`mt-2 w-full h-[1.75rem] flex items-center justify-center rounded-md px-2 text-[10px] sm:text-xs font-semibold transition-all active:scale-[0.98] touch-manipulation ${
-            isFlying 
-              ? "bg-emerald-500 text-white cursor-wait" 
+            isFlying
+              ? "bg-emerald-500 text-white cursor-wait"
               : "bg-primary text-white hover:bg-primary/90 shadow-sm hover:shadow"
           }`}
         >
