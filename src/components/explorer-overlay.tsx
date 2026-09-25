@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { X, Search } from "lucide-react";
+import { X, Search, AlertCircle } from "lucide-react";
 import { AnnonceCard } from "@/components/annonce-card";
 
 type BoutiqueInfo = { nom_public: string | null; adresse: string | null };
@@ -35,17 +35,18 @@ export function ExplorerOverlay({ onClose }: Props) {
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [error, setError] = useState<string | null>(null); // NOUVEAU : état d'erreur
   
   const offsetRef = useRef(0);
   const loadingRef = useRef(false);
   const sentinelRef = useRef<HTMLDivElement>(null);
   const isInitialMount = useRef(true);
 
-  // Fonction de fetch robuste et isolée
   const fetchAnnonces = async (currentOffset: number, currentSearch: string) => {
     if (loadingRef.current) return;
     loadingRef.current = true;
     setLoading(true);
+    setError(null); // Reset erreur
     
     try {
       const params = new URLSearchParams({
@@ -54,30 +55,50 @@ export function ExplorerOverlay({ onClose }: Props) {
       });
       if (currentSearch) params.set("q", currentSearch);
 
-      const res = await fetch(`/api/explorer?${params.toString()}`);
-      if (res.ok) {
-        const data = await res.json();
-        let lot: Annonce[] = data.annonces ?? [];
-        
-        // Mélange aléatoire uniquement au premier chargement sans recherche
-        if (currentOffset === 0 && !currentSearch) {
-          lot = shuffleArray(lot);
-        }
-
-        // Filtrage des doublons
-        setItems((prev) => {
-          const existingIds = new Set(prev.map(item => item.id));
-          const newItems = lot.filter(item => !existingIds.has(item.id));
-          return [...prev, ...newItems];
-        });
-        
-        offsetRef.current += lot.length;
-        setHasMore(Boolean(data.hasMore));
-      } else {
+      const url = `/api/explorer?${params.toString()}`;
+      console.log("🔍 Fetch explorer:", url); // LOG pour debug
+      
+      const res = await fetch(url);
+      console.log(" Response status:", res.status); // LOG pour debug
+      
+      if (!res.ok) {
+        const errorText = await res.text();
+        console.error(" Erreur API:", errorText);
+        setError(`Erreur API ${res.status}: ${errorText}`);
         setHasMore(false);
+        return;
       }
-    } catch (error) {
-      console.error("Erreur chargement explorateur:", error);
+      
+      const data = await res.json();
+      console.log("✅ Données reçues:", data); // LOG pour debug
+      
+      if (data.error) {
+        console.error("❌ Erreur dans data:", data.error);
+        setError(data.error);
+        setHasMore(false);
+        return;
+      }
+      
+      let lot: Annonce[] = data.annonces ?? [];
+      console.log(`📦 ${lot.length} annonces reçues`);
+      
+      // Mélange aléatoire uniquement au premier chargement sans recherche
+      if (currentOffset === 0 && !currentSearch) {
+        lot = shuffleArray(lot);
+      }
+
+      // Filtrage des doublons
+      setItems((prev) => {
+        const existingIds = new Set(prev.map(item => item.id));
+        const newItems = lot.filter(item => !existingIds.has(item.id));
+        return [...prev, ...newItems];
+      });
+      
+      offsetRef.current += lot.length;
+      setHasMore(Boolean(data.hasMore));
+    } catch (err) {
+      console.error("💥 Erreur critique:", err);
+      setError(`Erreur critique: ${err instanceof Error ? err.message : String(err)}`);
       setHasMore(false);
     } finally {
       setLoading(false);
@@ -96,7 +117,7 @@ export function ExplorerOverlay({ onClose }: Props) {
     fetchAnnonces(0, "");
   }, []);
 
-  // 3. Rechargement quand la recherche change (avec garde pour éviter le double fetch au montage)
+  // 3. Rechargement quand la recherche change
   useEffect(() => {
     if (isInitialMount.current) {
       isInitialMount.current = false;
@@ -152,7 +173,20 @@ export function ExplorerOverlay({ onClose }: Props) {
 
       {/* Contenu : Grille de produits */}
       <div className="flex-1 overflow-y-auto px-4 py-6">
-        {items.length === 0 && !loading ? (
+        {/* NOUVEAU : Affichage de l'erreur pour diagnostic */}
+        {error && (
+          <div className="mb-4 p-4 rounded-lg bg-red-50 border border-red-200">
+            <div className="flex items-start gap-3">
+              <AlertCircle className="h-5 w-5 text-red-600 shrink-0 mt-0.5" />
+              <div>
+                <p className="text-sm font-semibold text-red-900">Erreur de chargement</p>
+                <p className="text-xs text-red-700 mt-1 break-all">{error}</p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {items.length === 0 && !loading && !error ? (
           <div className="flex flex-col items-center justify-center h-64 text-slate-400">
             <Search className="h-12 w-12 mb-4 opacity-20" />
             <p className="text-sm">Aucun produit trouvé.</p>
@@ -165,7 +199,7 @@ export function ExplorerOverlay({ onClose }: Props) {
           </div>
         )}
 
-        {hasMore && (
+        {hasMore && !error && (
           <div ref={sentinelRef} className="flex items-center justify-center gap-3 py-10">
             <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
             <span className="text-sm text-slate-500">Chargement...</span>
