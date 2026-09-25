@@ -4,7 +4,6 @@ import { VendeursCarousel } from "@/components/vendeurs-carousel";
 import { HeroSlideshow } from "@/components/hero-slideshow";
 import { AnnoncesInfiniteGrid } from "@/components/annonces-infinite-grid";
 import { RecommandationsPerso } from "@/components/recommandations-perso";
-import { AnnonceCard } from "@/components/annonce-card";
 import { PubliciteCarousel } from "@/components/publicite-carousel";
 import { ScrollReveal } from "@/components/scroll-reveal";
 import { SectionBannerClient } from "@/components/section-banner-client";
@@ -13,6 +12,7 @@ import { getDecouverteVendeurs } from "@/modules/catalogue/decouverte-vendeurs";
 import { CoupsDeCoeur } from "@/components/coups-de-coeur";
 import { RecherchesConnexes } from "@/components/recherches-connexes";
 import { ExplorerServices } from "@/components/explorer-services";
+import { InfiniteProductCarousel } from "@/components/infinite-product-carousel";
 
 type BoutiqueInfo = { nom_public: string | null; adresse: string | null };
 
@@ -21,7 +21,7 @@ type Annonce = {
   nom_produit: string;
   marque: string | null;
   photo_url: string | null;
-  photos?: string[] | string | null; // AJOUTÉ : pour le compteur de photos
+  photos?: string[] | string | null;
   categorie: string;
   prix_vente: number;
   boutiques: BoutiqueInfo[] | BoutiqueInfo | null;
@@ -53,7 +53,6 @@ export default async function HomePage() {
       .in("id", ids);
     
     if (annoncesCompletes) {
-      // On remet dans l'ordre d'origine du RPC si nécessaire, ou on garde l'ordre de la requête
       top = annoncesCompletes.map((a: any) => ({
         ...a,
         boutiques: Array.isArray(a.boutiques) ? a.boutiques[0] : a.boutiques,
@@ -107,18 +106,15 @@ export default async function HomePage() {
           </section>
         </ScrollReveal>
 
+        {/* SECTION MODIFIÉE : Utilisation du carrousel infini */}
         {top.length > 0 && (
           <ScrollReveal delay={100}>
-            <section>
-              <div className="mb-6">
-                <SectionBannerClient sectionKey="mostDemanded" lienVoirPlus="/recherche?tri=popularite" fullBleed={true} />
-              </div>
-              <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
-                {top.map((a: Annonce) => (
-                  <AnnonceCard key={a.id} annonce={a} />
-                ))}
-              </div>
-            </section>
+            <InfiniteProductCarousel 
+              title="Les plus demandés" 
+              subtitle="Les produits qui génèrent le plus de demandes"
+              voirPlusLink="/recherche?tri=popularite"
+              annonces={top}
+            />
           </ScrollReveal>
         )}
 
