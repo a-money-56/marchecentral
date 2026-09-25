@@ -19,6 +19,7 @@ type Annonce = {
   nom_produit: string;
   marque: string | null;
   photo_url: string | null;
+  photos?: string[] | null; // AJOUTÉ
   categorie: string;
   prix_vente: number;
   boutiques: { nom_public: string | null; adresse: string | null } | { nom_public: string | null; adresse: string | null }[] | null;
@@ -30,13 +31,13 @@ export default async function HomePage() {
   const supabase = await createSupabaseServer();
 
   const { data: annoncesHero } = await supabase
-    .from("annonces").select("id, nom_produit, photo_url, categorie, prix_vente")
+    .from("annonces").select("id, nom_produit, photo_url, photos, categorie, prix_vente") // AJOUTÉ: photos
     .eq("disponible", true).not("photo_url", "is", null).order("created_at", { ascending: false }).limit(4);
 
   const { data: topDemandes } = await supabase.rpc("top_annonces_demandees", { n: 8 });
 
   const { data: annoncesInitiales, count } = await supabase
-    .from("annonces").select("id, nom_produit, marque, photo_url, categorie, prix_vente, boutiques(nom_public, adresse)", { count: "exact" })
+    .from("annonces").select("id, nom_produit, marque, photo_url, photos, categorie, prix_vente, boutiques(nom_public, adresse)", { count: "exact" }) // AJOUTÉ: photos
     .eq("disponible", true).order("created_at", { ascending: false }).range(0, TAILLE_LOT - 1);
 
   const slides = annoncesHero ?? [];
@@ -46,7 +47,8 @@ export default async function HomePage() {
 
   const top = (topDemandes ?? []).map((t: any) => ({
     id: t.id as string, nom_produit: t.nom_produit as string, marque: (t.marque as string | null) ?? null,
-    photo_url: (t.photo_url as string | null) ?? null, categorie: t.categorie as string, prix_vente: Number(t.prix_vente),
+    photo_url: (t.photo_url as string | null) ?? null, photos: (t.photos as string[] | null) ?? null, // AJOUTÉ: photos
+    categorie: t.categorie as string, prix_vente: Number(t.prix_vente),
     boutiques: { nom_public: (t.boutique_nom as string | null) ?? null, adresse: (t.boutique_adresse as string | null) ?? null },
   }));
 
@@ -55,17 +57,17 @@ export default async function HomePage() {
       <PublicHeader />
       {slides.length > 0 && <HeroSlideshow slides={slides} />}
 
-<main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 pb-24 space-y-10">
-{decouverte.length > 0 && (
-  <ScrollReveal delay={100}>
-    <section className="px-4 py-8 sm:px-6">
-      <div className="mb-6">
-        <SectionBannerClient sectionKey="discoverSellers" lienVoirPlus="/recherche" fullBleed={true} />
-      </div>
-      <VendeursCarousel items={decouverte} />
-    </section>
-  </ScrollReveal>
-)}
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 pb-24 space-y-10">
+        {decouverte.length > 0 && (
+          <ScrollReveal delay={100}>
+            <section className="px-4 py-8 sm:px-6">
+              <div className="mb-6">
+                <SectionBannerClient sectionKey="discoverSellers" lienVoirPlus="/recherche" fullBleed={true} />
+              </div>
+              <VendeursCarousel items={decouverte} />
+            </section>
+            </ScrollReveal>
+        )}
 
         <PubliciteCarousel />
         <ExplorerServices />

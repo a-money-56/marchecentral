@@ -36,7 +36,7 @@ export default async function BoutiquePubliquePage({ params }: Props) {
   // Récupération des annonces COMPLÈTES (avec description)
   const { data: annonces } = await admin
     .from("annonces")
-    .select("id, nom_produit, marque, photo_url, categorie, prix_vente, description, boutiques(nom_public, adresse)")
+.select("id, nom_produit, marque, photo_url, photos, categorie, prix_vente, description, boutiques(nom_public, adresse)")
     .eq("boutique_id", boutique.id)
     .eq("disponible", true)
     .order("created_at", { ascending: false });

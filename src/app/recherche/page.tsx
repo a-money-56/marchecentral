@@ -47,7 +47,7 @@ export default async function RecherchePage({ searchParams }: Props) {
   // 3. Recherche des ANNONCES
   let query = supabase
     .from("annonces")
-    .select("id, nom_produit, marque, photo_url, categorie, prix_vente, boutiques(nom_public, adresse)")
+.select("id, nom_produit, marque, photo_url, photos, categorie, prix_vente, boutiques(nom_public, adresse)")
     .eq("disponible", true);
 
   if (searchQuery.length > 0) {
