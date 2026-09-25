@@ -14,6 +14,7 @@ import { RecherchesConnexes } from "@/components/recherches-connexes";
 import { ExplorerServices } from "@/components/explorer-services";
 import { HorizontalProductScroll } from "@/components/horizontal-product-scroll";
 import { cookies } from "next/headers";
+import { SwipeExplorer } from "@/components/swipe-explorer";
 
 type BoutiqueInfo = { nom_public: string | null; adresse: string | null };
 
@@ -106,6 +107,8 @@ export default async function HomePage() {
   return (
     <div className="flex min-h-screen flex-col bg-muted">
       <PublicHeader />
+      <SwipeExplorer />
+
       {slides.length > 0 && <HeroSlideshow slides={slides} />}
 
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 pb-24 space-y-10">
