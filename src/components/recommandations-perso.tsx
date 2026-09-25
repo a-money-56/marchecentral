@@ -16,6 +16,15 @@ type Annonce = {
   boutiques: BoutiqueInfo[] | BoutiqueInfo | null;
 };
 
+function shuffleArray<T>(array: T[]): T[] {
+  const shuffled = [...array];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled;
+}
+
 export function RecommandationsPerso() {
   const [annonces, setAnnonces] = useState<Annonce[]>([]);
 
@@ -27,11 +36,13 @@ export function RecommandationsPerso() {
       const cats = [...new Set(entries.map((e) => e.cat))].slice(0, 3);
       if (cats.length === 0) return;
 
-      fetch(`/api/recommandations?cats=${encodeURIComponent(cats.join(","))}&limit=12`)
+      // Cache-busting pour forcer un nouvel appel à chaque montage
+      fetch(`/api/recommandations?cats=${encodeURIComponent(cats.join(","))}&limit=12&t=${Date.now()}`, { cache: 'no-store' })
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => {
           if (d && Array.isArray(d.annonces) && d.annonces.length > 0) {
-            setAnnonces(d.annonces);
+            // Mélange côté client après réception fraîche
+            setAnnonces(shuffleArray(d.annonces));
           }
         });
     } catch {

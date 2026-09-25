@@ -4,7 +4,6 @@ import { VendeursCarousel } from "@/components/vendeurs-carousel";
 import { HeroSlideshow } from "@/components/hero-slideshow";
 import { AnnoncesInfiniteGrid } from "@/components/annonces-infinite-grid";
 import { RecommandationsPerso } from "@/components/recommandations-perso";
-import { AnnonceCard } from "@/components/annonce-card";
 import { PubliciteCarousel } from "@/components/publicite-carousel";
 import { ScrollReveal } from "@/components/scroll-reveal";
 import { SectionBannerClient } from "@/components/section-banner-client";
@@ -13,7 +12,7 @@ import { getDecouverteVendeurs } from "@/modules/catalogue/decouverte-vendeurs";
 import { CoupsDeCoeur } from "@/components/coups-de-coeur";
 import { RecherchesConnexes } from "@/components/recherches-connexes";
 import { ExplorerServices } from "@/components/explorer-services";
-import { InfiniteProductCarousel } from "@/components/infinite-product-carousel";
+import { RandomProductGrid } from "@/components/random-product-grid";
 
 type BoutiqueInfo = { nom_public: string | null; adresse: string | null };
 
@@ -22,13 +21,26 @@ type Annonce = {
   nom_produit: string;
   marque: string | null;
   photo_url: string | null;
-  photos?: string[] | string | null; // AJOUTÉ : pour le compteur de photos
+  photos?: string[] | string | null;
   categorie: string;
   prix_vente: number;
   boutiques: BoutiqueInfo[] | BoutiqueInfo | null;
 };
 
 const TAILLE_LOT = 12;
+
+// Force Next.js à exécuter ce composant à chaque requête (pas de cache)
+export const dynamic = 'force-dynamic';
+
+// Fonction de mélange (Fisher-Yates)
+function shuffleArray<T>(array: T[]): T[] {
+  const shuffled = [...array];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled;
+}
 
 export default async function HomePage() {
   const supabase = await createSupabaseServer();
@@ -42,7 +54,7 @@ export default async function HomePage() {
     .order("created_at", { ascending: false })
     .limit(4);
 
-  // 2. Les plus demandés (CORRECTION ROBUSTE POUR RÉCUPÉRER 'photos')
+  // 2. Les plus demandés
   const { data: topDemandes } = await supabase.rpc("top_annonces_demandees", { n: 8 });
   
   let top: Annonce[] = [];
@@ -54,7 +66,6 @@ export default async function HomePage() {
       .in("id", ids);
     
     if (annoncesCompletes) {
-      // On remet dans l'ordre d'origine du RPC si nécessaire, ou on garde l'ordre de la requête
       top = annoncesCompletes.map((a: any) => ({
         ...a,
         boutiques: Array.isArray(a.boutiques) ? a.boutiques[0] : a.boutiques,
@@ -79,6 +90,10 @@ export default async function HomePage() {
   const total = count ?? 0;
   const decouverte = await getDecouverteVendeurs();
 
+  // MÉLANGE CÔTÉ SERVEUR pour garantir l'aléatoire à chaque F5 sans flicker
+  const topShuffled = shuffleArray(top);
+  const initialesShuffled = shuffleArray(initiales);
+
   return (
     <div className="flex min-h-screen flex-col bg-muted">
       <PublicHeader />
@@ -100,26 +115,17 @@ export default async function HomePage() {
         <ExplorerServices />
 
         <ScrollReveal delay={100}>
-          <section>
-            <div className="mb-6">
-              <SectionBannerClient sectionKey="recommended" lienVoirPlus="/recherche" fullBleed={true} />
-            </div>
-            <RecommandationsPerso />
-          </section>
+          <RecommandationsPerso />
         </ScrollReveal>
 
-        {top.length > 0 && (
+        {topShuffled.length > 0 && (
           <ScrollReveal delay={100}>
-            <section>
-              <div className="mb-6">
-                <SectionBannerClient sectionKey="mostDemanded" lienVoirPlus="/recherche?tri=popularite" fullBleed={true} />
-              </div>
-              <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
-                {top.map((a: Annonce) => (
-                  <AnnonceCard key={a.id} annonce={a} />
-                ))}
-              </div>
-            </section>
+            <RandomProductGrid 
+              title="Les plus demandés" 
+              subtitle="Les produits qui génèrent le plus de demandes"
+              voirPlusLink="/recherche?tri=popularite"
+              annonces={topShuffled}
+            />
           </ScrollReveal>
         )}
 
@@ -128,10 +134,10 @@ export default async function HomePage() {
             <div className="mb-6">
               <SectionBannerClient sectionKey="allProducts" total={total} lienVoirPlus="/recherche" fullBleed={true} />
             </div>
-            {initiales.length === 0 ? (
+            {initialesShuffled.length === 0 ? (
               <p className="rounded-lg bg-card p-8 text-center text-sm text-muted-foreground">Aucun produit disponible pour le moment.</p>
             ) : (
-              <AnnoncesInfiniteGrid initial={initiales} initialHasMore={total > initiales.length} />
+              <AnnoncesInfiniteGrid initial={initialesShuffled} initialHasMore={total > initialesShuffled.length} />
             )}
           </section>
         </ScrollReveal>
