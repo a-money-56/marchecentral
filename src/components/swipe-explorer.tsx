@@ -53,13 +53,14 @@ export function SwipeExplorer() {
 
   return (
     <>
-      {/* Bouton flottant pour Desktop (caché sur mobile) */}
+      {/* Bouton flottant (visible sur mobile ET desktop, très subtil) */}
       <button
         onClick={() => setIsOpen(true)}
-        className="fixed right-0 top-1/2 -translate-y-1/2 z-[100001] hidden md:flex h-12 w-6 items-center justify-center rounded-l-full bg-primary/10 text-primary hover:bg-primary/20 hover:w-8 transition-all duration-300 border-l border-t border-b border-primary/20"
+        className="fixed right-0 top-1/2 -translate-y-1/2 z-[100001] flex h-10 w-5 items-center justify-center rounded-l-full bg-primary/20 text-primary/60 hover:bg-primary/40 hover:text-primary hover:w-7 hover:opacity-100 transition-all duration-300 opacity-30 border-l border-t border-b border-primary/10"
         title="Explorer tous les produits"
+        aria-label="Ouvrir l'explorateur de produits"
       >
-        <Compass className="h-4 w-4" />
+        <Compass className="h-3.5 w-3.5" />
       </button>
 
       {/* Overlay */}
