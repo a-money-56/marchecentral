@@ -31,7 +31,6 @@ type Annonce = {
 
 const TAILLE_LOT = 12;
 
-// Force le rendu dynamique pour garantir l'aléatoire à chaque F5
 export const dynamic = 'force-dynamic';
 
 function shuffleArray<T>(array: T[]): T[] {
@@ -45,12 +44,9 @@ function shuffleArray<T>(array: T[]): T[] {
 
 export default async function HomePage() {
   const supabase = await createSupabaseServer();
-  
-  // Lecture de la langue pour traduire les titres côté serveur
   const cookieStore = await cookies();
   const lang = (cookieStore.get("marchecentral_lang")?.value as 'fr' | 'en') || 'fr';
 
-  // 1. Hero Slideshow
   const { data: annoncesHero } = await supabase
     .from("annonces")
     .select("id, nom_produit, photo_url, photos, categorie, prix_vente")
@@ -59,9 +55,8 @@ export default async function HomePage() {
     .order("created_at", { ascending: false })
     .limit(4);
 
-  // 2. Les plus demandés
   const { data: topDemandes } = await supabase.rpc("top_annonces_demandees", { n: 8 });
-  
+
   let top: Annonce[] = [];
   if (topDemandes && topDemandes.length > 0) {
     const ids = topDemandes.map((t: any) => t.id);
@@ -69,7 +64,7 @@ export default async function HomePage() {
       .from("annonces")
       .select("id, nom_produit, marque, photo_url, photos, categorie, prix_vente, boutiques(nom_public, adresse)")
       .in("id", ids);
-    
+
     if (annoncesCompletes) {
       top = annoncesCompletes.map((a: any) => ({
         ...a,
@@ -78,7 +73,6 @@ export default async function HomePage() {
     }
   }
 
-  // 3. Tous les produits (Grille infinie)
   const { data: annoncesInitiales, count } = await supabase
     .from("annonces")
     .select("id, nom_produit, marque, photo_url, photos, categorie, prix_vente, boutiques(nom_public, adresse)", { count: "exact" })
@@ -91,18 +85,16 @@ export default async function HomePage() {
     ...a,
     boutiques: Array.isArray(a.boutiques) ? a.boutiques[0] : a.boutiques,
   }));
-  
-  // Mélange aléatoire de la première batch de "Tous les produits"
+
   const initialesShuffled = shuffleArray(initiales);
-  
   const total = count ?? 0;
   const decouverte = await getDecouverteVendeurs();
 
-  // Titres traduits selon la langue
   const titleMostDemanded = lang === 'fr' ? "Les plus demandés" : "Most demanded";
   const subtitleMostDemanded = lang === 'fr' ? "Les produits qui génèrent le plus de demandes" : "Products generating the most requests";
   const titleAllProducts = lang === 'fr' ? "Tous les produits" : "All products";
-  const subtitleAllProducts = lang === 'fr' ? `${total} produits disponibles — faites défiler pour charger la suite` : `${total} products available — scroll to load more`;
+  
+  // SUPPRIMÉ : Le sous-titre avec le nombre de produits a été retiré.
 
   return (
     <div className="flex min-h-screen flex-col bg-muted">
@@ -130,10 +122,9 @@ export default async function HomePage() {
           <RecommandationsPerso />
         </ScrollReveal>
 
-        {/* SECTION "LES PLUS DEMANDÉS" : Scroll horizontal + Titres traduits */}
         {top.length > 0 && (
           <ScrollReveal delay={100}>
-            <HorizontalProductScroll 
+            <HorizontalProductScroll
               title={titleMostDemanded}
               subtitle={subtitleMostDemanded}
               voirPlusLink="/recherche?tri=popularite"
@@ -142,12 +133,11 @@ export default async function HomePage() {
           </ScrollReveal>
         )}
 
-        {/* SECTION "TOUS LES PRODUITS" : Grille infinie + Titres traduits + Aléatoire */}
         <ScrollReveal delay={100}>
           <section>
             <div className="mb-6">
               <h2 className="text-xl sm:text-2xl font-bold text-slate-900">{titleAllProducts}</h2>
-              <p className="text-sm text-slate-500 mt-1">{subtitleAllProducts}</p>
+              {/* Sous-titre supprimé ici */}
             </div>
             {initialesShuffled.length === 0 ? (
               <p className="rounded-lg bg-card p-8 text-center text-sm text-muted-foreground">Aucun produit disponible pour le moment.</p>
@@ -156,7 +146,7 @@ export default async function HomePage() {
             )}
           </section>
         </ScrollReveal>
-        
+
         <CoupsDeCoeur />
         <RecherchesConnexes />
       </main>

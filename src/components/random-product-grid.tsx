@@ -35,8 +35,12 @@ export function RandomProductGrid({ title, subtitle, voirPlusLink, annonces }: P
           {subtitle && <p className="text-sm text-slate-500 mt-1">{subtitle}</p>}
         </div>
         {voirPlusLink && (
-          <Link href={voirPlusLink} className="flex items-center gap-1 text-sm font-semibold text-primary hover:text-primary/80 transition-colors">
-            Voir Plus <ChevronRight className="h-4 w-4" />
+          <Link 
+            href={voirPlusLink} 
+            className="flex items-center justify-center h-10 w-10 rounded-full bg-slate-100 text-slate-600 hover:bg-primary hover:text-white transition-all shrink-0"
+            aria-label="Voir plus de produits"
+          >
+            <ChevronRight className="h-6 w-6" />
           </Link>
         )}
       </div>

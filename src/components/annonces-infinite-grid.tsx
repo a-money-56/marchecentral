@@ -25,45 +25,64 @@ export function AnnoncesInfiniteGrid({ initial, initialHasMore }: Props) {
   const [items, setItems] = useState<Annonce[]>(initial);
   const [hasMore, setHasMore] = useState(initialHasMore);
   const [loading, setLoading] = useState(false);
+  
   const offsetRef = useRef(initial.length);
   const loadingRef = useRef(false);
   const sentinelRef = useRef<HTMLDivElement>(null);
 
   const chargerPlus = useCallback(async () => {
-    if (loadingRef.current) return;
+    if (loadingRef.current || !hasMore) return;
+    
     loadingRef.current = true;
     setLoading(true);
+    
     try {
       const res = await fetch(`/api/annonces?offset=${offsetRef.current}&limit=12`);
       if (res.ok) {
         const data = await res.json();
         const lot: Annonce[] = data.annonces ?? [];
-        setItems((prev) => [...prev, ...lot]);
+        
+        // GARDE : Si l'API renvoie un tableau vide, on arrête TOUT de suite pour éviter les boucles infinies
+        if (lot.length === 0) {
+          setHasMore(false);
+          return;
+        }
+
+        // SÉCURITÉ : Filtrage des doublons
+        setItems((prev) => {
+          const existingIds = new Set(prev.map(item => item.id));
+          const newItems = lot.filter(item => !existingIds.has(item.id));
+          return [...prev, ...newItems];
+        });
+        
         offsetRef.current += lot.length;
         setHasMore(Boolean(data.hasMore));
       } else {
         setHasMore(false);
       }
-    } catch {
+    } catch (error) {
+      console.error("Erreur chargement infini:", error);
       setHasMore(false);
     } finally {
       setLoading(false);
       loadingRef.current = false;
     }
-  }, []);
+  }, [hasMore]);
 
-  // CORRECTION 1 : Suppression de "items.length" dans les dépendances 
-  // pour éviter que l'observateur ne se réinitialise à chaque nouveau chargement.
   useEffect(() => {
     if (!hasMore) return;
     const node = sentinelRef.current;
     if (!node) return;
+    
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0].isIntersecting) chargerPlus();
+        if (entries[0].isIntersecting) {
+          chargerPlus();
+        }
       },
-      { rootMargin: "400px" },
+      { rootMargin: "400px" }
     );
+    
     observer.observe(node);
     return () => observer.disconnect();
   }, [hasMore, chargerPlus]);
@@ -71,8 +90,8 @@ export function AnnoncesInfiniteGrid({ initial, initialHasMore }: Props) {
   return (
     <div>
       <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
-        {items.map((a) => (
-          <AnnonceCard key={a.id} annonce={a} />
+        {Array.isArray(items) && items.map((a, index) => (
+          <AnnonceCard key={`${a.id}-${index}`} annonce={a} />
         ))}
       </div>
 
@@ -84,9 +103,8 @@ export function AnnoncesInfiniteGrid({ initial, initialHasMore }: Props) {
           </span>
         </div>
       ) : (
-        // CORRECTION 2 : Suppression totale du message "Vous avez parcouru..."
-        // On laisse juste un petit espace vide pour que la page ne se termine pas brutalement.
-        <div className="py-4" />
+        // MESSAGE DE FIN SUPPRIMÉ : Juste un espace propre pour ne pas couper brutalement la page
+        <div className="py-8" />
       )}
     </div>
   );
