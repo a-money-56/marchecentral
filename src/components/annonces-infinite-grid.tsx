@@ -3,15 +3,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnnonceCard } from "@/components/annonce-card";
 
+type BoutiqueInfo = { nom_public: string | null; adresse: string | null };
+
 type Annonce = {
   id: string;
   nom_produit: string;
   marque: string | null;
   photo_url: string | null;
-  photos?: string[] | string | null; // AJOUTÉ : pour le compteur de photos
+  photos?: string[] | string | null;
   categorie: string;
   prix_vente: number;
-  boutiques: { nom_public: string | null; adresse: string | null }[] | null;
+  boutiques: BoutiqueInfo[] | BoutiqueInfo | null;
 };
 
 type Props = {
@@ -50,6 +52,8 @@ export function AnnoncesInfiniteGrid({ initial, initialHasMore }: Props) {
     }
   }, []);
 
+  // CORRECTION 1 : Suppression de "items.length" dans les dépendances 
+  // pour éviter que l'observateur ne se réinitialise à chaque nouveau chargement.
   useEffect(() => {
     if (!hasMore) return;
     const node = sentinelRef.current;
@@ -62,7 +66,7 @@ export function AnnoncesInfiniteGrid({ initial, initialHasMore }: Props) {
     );
     observer.observe(node);
     return () => observer.disconnect();
-  }, [hasMore, chargerPlus, items.length]);
+  }, [hasMore, chargerPlus]);
 
   return (
     <div>
@@ -80,11 +84,9 @@ export function AnnoncesInfiniteGrid({ initial, initialHasMore }: Props) {
           </span>
         </div>
       ) : (
-        items.length > 0 && (
-          <p className="py-10 text-center text-sm text-muted-foreground">
-            Vous avez parcouru les {items.length} produits disponibles.
-          </p>
-        )
+        // CORRECTION 2 : Suppression totale du message "Vous avez parcouru..."
+        // On laisse juste un petit espace vide pour que la page ne se termine pas brutalement.
+        <div className="py-4" />
       )}
     </div>
   );
