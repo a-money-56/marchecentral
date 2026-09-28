@@ -31,6 +31,7 @@ export function AnnoncesInfiniteGrid({ initial, initialHasMore }: Props) {
   const sentinelRef = useRef<HTMLDivElement>(null);
 
   const chargerPlus = useCallback(async () => {
+    // Garde 1 : Ne pas charger si déjà en cours ou plus de données
     if (loadingRef.current || !hasMore) return;
     
     loadingRef.current = true;
@@ -42,13 +43,13 @@ export function AnnoncesInfiniteGrid({ initial, initialHasMore }: Props) {
         const data = await res.json();
         const lot: Annonce[] = data.annonces ?? [];
         
-        // GARDE : Si l'API renvoie un tableau vide, on arrête TOUT de suite pour éviter les boucles infinies
+        // Garde 2 : Si l'API renvoie un tableau vide, on arrête TOUT de suite
         if (lot.length === 0) {
           setHasMore(false);
           return;
         }
 
-        // SÉCURITÉ : Filtrage des doublons
+        // Sécurité : Filtrage des doublons pour éviter les erreurs React
         setItems((prev) => {
           const existingIds = new Set(prev.map(item => item.id));
           const newItems = lot.filter(item => !existingIds.has(item.id));
@@ -103,7 +104,7 @@ export function AnnoncesInfiniteGrid({ initial, initialHasMore }: Props) {
           </span>
         </div>
       ) : (
-        // MESSAGE DE FIN SUPPRIMÉ : Juste un espace propre pour ne pas couper brutalement la page
+        // Espace propre pour terminer la page sans message décourageant
         <div className="py-8" />
       )}
     </div>
