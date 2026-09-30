@@ -3,7 +3,6 @@ import { PublicFooter } from "@/components/public-footer";
 import { VendeursCarousel } from "@/components/vendeurs-carousel";
 import { HeroSlideshow } from "@/components/hero-slideshow";
 import { AnnoncesInfiniteGrid } from "@/components/annonces-infinite-grid";
-import { RecommandationsPerso } from "@/components/recommandations-perso";
 import { PubliciteCarousel } from "@/components/publicite-carousel";
 import { ScrollReveal } from "@/components/scroll-reveal";
 import { SectionBannerClient } from "@/components/section-banner-client";
@@ -11,10 +10,9 @@ import { createSupabaseServer } from "@/lib/supabase/server";
 import { getDecouverteVendeurs } from "@/modules/catalogue/decouverte-vendeurs";
 import { CoupsDeCoeur } from "@/components/coups-de-coeur";
 import { RecherchesConnexes } from "@/components/recherches-connexes";
-import { ExplorerServices } from "@/components/explorer-services";
-import { HorizontalProductScroll } from "@/components/horizontal-product-scroll";
 import { cookies } from "next/headers";
 import { SwipeExplorer } from "@/components/swipe-explorer";
+import { CategoryShowcaseSection } from "@/components/category-showcase-section";
 
 type BoutiqueInfo = { nom_public: string | null; adresse: string | null };
 
@@ -33,20 +31,12 @@ const TAILLE_LOT = 12;
 
 export const dynamic = 'force-dynamic';
 
-function shuffleArray<T>(array: T[]): T[] {
-  const shuffled = [...array];
-  for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-  }
-  return shuffled;
-}
-
 export default async function HomePage() {
   const supabase = await createSupabaseServer();
   const cookieStore = await cookies();
   const lang = (cookieStore.get("marchecentral_lang")?.value as 'fr' | 'en') || 'fr';
 
+  // 1. Hero Slideshow
   const { data: annoncesHero } = await supabase
     .from("annonces")
     .select("id, nom_produit, photo_url, photos, categorie, prix_vente")
@@ -55,24 +45,7 @@ export default async function HomePage() {
     .order("created_at", { ascending: false })
     .limit(4);
 
-  const { data: topDemandes } = await supabase.rpc("top_annonces_demandees", { n: 8 });
-
-  let top: Annonce[] = [];
-  if (topDemandes && topDemandes.length > 0) {
-    const ids = topDemandes.map((t: any) => t.id);
-    const { data: annoncesCompletes } = await supabase
-      .from("annonces")
-      .select("id, nom_produit, marque, photo_url, photos, categorie, prix_vente, boutiques(nom_public, adresse)")
-      .in("id", ids);
-
-    if (annoncesCompletes) {
-      top = annoncesCompletes.map((a: any) => ({
-        ...a,
-        boutiques: Array.isArray(a.boutiques) ? a.boutiques[0] : a.boutiques,
-      }));
-    }
-  }
-
+  // 2. Tous les produits (Grille infinie)
   const { data: annoncesInitiales, count } = await supabase
     .from("annonces")
     .select("id, nom_produit, marque, photo_url, photos, categorie, prix_vente, boutiques(nom_public, adresse)", { count: "exact" })
@@ -86,15 +59,54 @@ export default async function HomePage() {
     boutiques: Array.isArray(a.boutiques) ? a.boutiques[0] : a.boutiques,
   }));
 
-  const initialesShuffled = shuffleArray(initiales);
   const total = count ?? 0;
   const decouverte = await getDecouverteVendeurs();
-
-  const titleMostDemanded = lang === 'fr' ? "Les plus demandés" : "Most demanded";
-  const subtitleMostDemanded = lang === 'fr' ? "Les produits qui génèrent le plus de demandes" : "Products generating the most requests";
   const titleAllProducts = lang === 'fr' ? "Tous les produits" : "All products";
-  
-  // SUPPRIMÉ : Le sous-titre avec le nombre de produits a été retiré.
+
+  // 3. Définition des catégories à afficher
+  // ⚠️ IMPORTANT : Le champ 'slug' doit correspondre EXACTEMENT à la valeur dans la colonne 'categorie' de ta table 'annonces'
+  const categoriesToFetch = [
+    { 
+      title: "Quincaillerie et fournitures industrielles", 
+      slug: "Quincaillerie et fournitures industrielles", 
+      banner: "https://images.unsplash.com/photo-1530124566582-a618bc2615dc?auto=format&fit=crop&q=80&w=1200&h=300" 
+    },
+    { 
+      title: "Informatique et high tech", 
+      slug: "Informatique & High-tech", 
+      banner: "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&q=80&w=1200&h=300" 
+    },
+    { 
+      title: "Bureau et maison", 
+      slug: "Bureau et maison", 
+      banner: "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&q=80&w=1200&h=300" 
+    },
+    { 
+      title: "Vêtements et accessoires", 
+      slug: "Vêtements & Accessoires", 
+      banner: "https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&q=80&w=1200&h=300" 
+    },
+  ];
+
+  // Récupération des 16 produits les plus récents pour chaque catégorie
+  const categorySections = await Promise.all(
+    categoriesToFetch.map(async (cat) => {
+      const { data } = await supabase
+        .from("annonces")
+        .select("id, nom_produit, marque, photo_url, photos, categorie, prix_vente, boutiques(nom_public, adresse)")
+        .eq("disponible", true)
+        .eq("categorie", cat.slug) // Filtre exact sur la catégorie
+        .order("created_at", { ascending: false })
+        .limit(16);
+      
+      const processedData = (data ?? []).map((a: any) => ({
+        ...a,
+        boutiques: Array.isArray(a.boutiques) ? a.boutiques[0] : a.boutiques,
+      }));
+
+      return { ...cat, annonces: processedData };
+    })
+  );
 
   return (
     <div className="flex min-h-screen flex-col bg-muted">
@@ -116,33 +128,29 @@ export default async function HomePage() {
         )}
 
         <PubliciteCarousel />
-        <ExplorerServices />
 
-        <ScrollReveal delay={100}>
-          <RecommandationsPerso />
-        </ScrollReveal>
-
-        {top.length > 0 && (
-          <ScrollReveal delay={100}>
-            <HorizontalProductScroll
-              title={titleMostDemanded}
-              subtitle={subtitleMostDemanded}
-              voirPlusLink="/recherche?tri=popularite"
-              annonces={top}
+        {/* NOUVELLES SECTIONS PAR CATÉGORIE */}
+        {categorySections.map((section, index) => (
+          <ScrollReveal key={section.title} delay={100 + index * 100}>
+            <CategoryShowcaseSection 
+              title={section.title}
+              searchSlug={section.slug}
+              bannerUrl={section.banner}
+              annonces={section.annonces}
             />
           </ScrollReveal>
-        )}
+        ))}
 
+        {/* SECTION "TOUS LES PRODUITS" */}
         <ScrollReveal delay={100}>
           <section>
             <div className="mb-6">
               <h2 className="text-xl sm:text-2xl font-bold text-slate-900">{titleAllProducts}</h2>
-              {/* Sous-titre supprimé ici */}
             </div>
-            {initialesShuffled.length === 0 ? (
+            {initiales.length === 0 ? (
               <p className="rounded-lg bg-card p-8 text-center text-sm text-muted-foreground">Aucun produit disponible pour le moment.</p>
             ) : (
-              <AnnoncesInfiniteGrid initial={initialesShuffled} initialHasMore={total > initialesShuffled.length} />
+              <AnnoncesInfiniteGrid initial={initiales} initialHasMore={total > initiales.length} />
             )}
           </section>
         </ScrollReveal>
