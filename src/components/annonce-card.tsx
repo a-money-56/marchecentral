@@ -7,6 +7,26 @@ import { useCart } from "@/context/cart-context";
 import { useLanguage } from "@/context/language-context";
 import { Heart, Camera, Star, MapPin } from "lucide-react";
 
+// Composant pour surligner les mots-clés style Glotelho
+function HighlightedText({ text, term }: { text: string; term: string }) {
+  if (!term) return <>{text}</>;
+  const words = term.split(/\s+/).filter(w => w.length > 0);
+  let parts: (string | JSX.Element)[] = [text];
+  
+  words.forEach(word => {
+    const regex = new RegExp(`(${word})`, 'gi');
+    parts = parts.flatMap(part => {
+      if (typeof part === 'string') {
+        return part.split(regex).map((str, i) => 
+          regex.test(str) ? <mark key={i} className="bg-yellow-200 text-black px-0.5 rounded font-medium">{str}</mark> : str
+        );
+      }
+      return part;
+    });
+  });
+  return <>{parts}</>;
+}
+
 type BoutiqueInfo = { nom_public: string | null; adresse: string | null };
 
 type Annonce = {
@@ -14,7 +34,7 @@ type Annonce = {
   nom_produit: string;
   marque: string | null;
   photo_url: string | null;
-  photos?: string[] | string | null; // Peut être un tableau ou une chaîne JSON
+  photos?: string[] | string | null;
   categorie: string;
   prix_vente: number;
   boutiques: BoutiqueInfo[] | BoutiqueInfo | null;
@@ -39,7 +59,7 @@ export function AnnonceCard({ annonce, termeRecherche }: Props) {
   const nomBoutique = boutique?.nom_public ?? "Boutique partenaire";
   const adresseBoutique = boutique?.adresse ?? null;
 
-  // --- CORRECTION 1 : Calcul robuste du nombre de photos ---
+  // Calcul robuste du nombre de photos
   let photoCount = 0;
   if (Array.isArray(annonce.photos)) {
     photoCount = annonce.photos.length;
@@ -49,16 +69,14 @@ export function AnnonceCard({ annonce, termeRecherche }: Props) {
       if (Array.isArray(parsed)) photoCount = parsed.length;
     } catch (e) { /* Ignore parsing errors */ }
   }
-  // Fallback à 1 si on a au moins une photo_url mais pas de tableau
   if (photoCount === 0 && annonce.photo_url) photoCount = 1;
 
-  // --- CORRECTION 3 : Troncature de l'adresse (1er mot seulement) ---
-  // Ex: "makepe bloc l..." -> "makepe" | "Akwa, rue Pau" -> "Akwa"
+  // Troncature de l'adresse (1er mot seulement)
   const shortAddress = adresseBoutique ? adresseBoutique.split(/[\s,]+/)[0] : null;
 
   const handleToggleCart = (e: React.MouseEvent) => {
     e.preventDefault();
-    e.stopPropagation(); // Empêche la navigation
+    e.stopPropagation();
     if (isInCart) {
       removeItem(annonce.id);
     } else {
@@ -74,7 +92,7 @@ export function AnnonceCard({ annonce, termeRecherche }: Props) {
 
   const handleBuy = (e: React.MouseEvent) => {
     e.preventDefault();
-    e.stopPropagation(); // Empêche la navigation
+    e.stopPropagation();
     if (isFlying || !btnRef.current) return;
 
     const rect = btnRef.current.getBoundingClientRect();
@@ -100,7 +118,6 @@ export function AnnonceCard({ annonce, termeRecherche }: Props) {
   };
 
   return (
-    // --- CORRECTION 2 : Utilisation de div + onClick au lieu de Link pour éviter les conflits avec les boutons ---
     <div
       onClick={handleCardClick}
       className="group flex flex-col h-full overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md relative cursor-pointer"
@@ -143,7 +160,6 @@ export function AnnonceCard({ annonce, termeRecherche }: Props) {
           </div>
         )}
 
-        {/* Affichage du VRAI nombre de photos */}
         <div className="absolute top-1.5 left-1.5 flex items-center gap-0.5 rounded-full bg-black/60 px-1.5 py-0.5 text-[9px] font-medium text-white backdrop-blur-sm z-10">
           <Camera className="h-2.5 w-2.5" /> {photoCount}
         </div>
@@ -162,8 +178,9 @@ export function AnnonceCard({ annonce, termeRecherche }: Props) {
       </div>
 
       <div className="flex flex-1 flex-col p-2.5 sm:p-3">
+        {/* MODIFICATION ICI : Application du surlignage sur le titre */}
         <div className="line-clamp-2 block h-[2.5rem] text-xs sm:text-sm font-medium text-slate-900 leading-tight group-hover:text-primary transition-colors">
-          {annonce.nom_produit}
+          <HighlightedText text={annonce.nom_produit} term={termeRecherche || ""} />
         </div>
 
         <div className="h-[0.875rem] mt-1">
@@ -196,7 +213,6 @@ export function AnnonceCard({ annonce, termeRecherche }: Props) {
           </div>
 
           <div className="h-[0.75rem] mt-0.5">
-            {/* Affichage du 1er mot de l'adresse uniquement */}
             {shortAddress && (
               <p className="flex items-center gap-0.5 truncate text-[9px] sm:text-[10px] text-slate-400">
                 <MapPin className="h-2.5 w-2.5 shrink-0" />
