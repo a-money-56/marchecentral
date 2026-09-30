@@ -162,9 +162,9 @@ export function SearchBarDynamic() {
         </button>
       </form>
 
-      {/* Dropdown des résultats - MODIFIÉ POUR MOBILE (w-[95vw]) */}
+      {/* Dropdown des résultats - CORRIGÉ : prend toute la largeur du conteneur parent */}
       {showDropdown && (
-        <div className="absolute top-full left-1/2 -translate-x-1/2 sm:left-0 sm:translate-x-0 w-[95vw] sm:w-full mt-2 bg-white rounded-xl shadow-2xl border border-slate-200 z-[1000] max-h-[70vh] overflow-y-auto">
+        <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-xl shadow-2xl border border-slate-200 z-[1000] max-h-[70vh] overflow-y-auto">
           {isLoading ? (
             <div className="p-4 text-center text-sm text-slate-500 flex items-center justify-center gap-2">
               <Loader2 className="h-4 w-4 animate-spin text-primary" />
@@ -184,45 +184,44 @@ export function SearchBarDynamic() {
                 <button
                   key={product.id}
                   onClick={() => handleSelect(product.id)}
-                  className="w-full px-3 sm:px-4 py-3 flex items-center gap-3 hover:bg-slate-50 transition-colors border-b border-slate-100 last:border-0 text-left"
+                  className="w-full px-2 sm:px-4 py-3 flex items-center gap-2 sm:gap-3 hover:bg-slate-50 transition-colors border-b border-slate-100 last:border-0 text-left"
                 >
-                  <div className="relative h-12 w-12 shrink-0 rounded-lg bg-slate-100 overflow-hidden border border-slate-200">
+                  <div className="relative h-10 w-10 sm:h-12 sm:w-12 shrink-0 rounded-lg bg-slate-100 overflow-hidden border border-slate-200">
                     {product.photo_url ? (
                       <Image src={product.photo_url} alt={product.nom_produit} fill className="object-cover" />
                     ) : (
                       <div className="h-full w-full flex items-center justify-center text-slate-400">
-                        <Search className="h-5 w-5" />
+                        <Search className="h-4 w-4 sm:h-5 sm:w-5" />
                       </div>
                     )}
                   </div>
 
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-slate-900 truncate">
+                    <p className="text-xs sm:text-sm font-medium text-slate-900 truncate">
                       {product.nom_produit}
                     </p>
-                    <p className="text-xs text-slate-500 truncate">
+                    <p className="text-[10px] sm:text-xs text-slate-500 truncate">
                       {product.categorie}
                     </p>
                   </div>
 
-                  {/* Prix - MODIFIÉ POUR MOBILE (text-xs) */}
-                  <div className="text-right shrink-0">
-                    <p className="text-xs sm:text-sm font-bold text-primary whitespace-nowrap">
+                  <div className="text-right shrink-0 pl-1">
+                    <p className="text-[10px] sm:text-xs font-bold text-primary whitespace-nowrap">
                       {product.prix_vente.toLocaleString('fr-FR')} FCFA
                     </p>
                   </div>
                 </button>
               ))}
               
-              <div className="p-3 border-t border-slate-200 bg-slate-50 rounded-b-xl">
+              <div className="p-2 sm:p-3 border-t border-slate-200 bg-slate-50 rounded-b-xl">
                 <button
                   onClick={() => {
                     setShowDropdown(false);
                     router.push(`/recherche?q=${encodeURIComponent(query)}`);
                   }}
-                  className="w-full text-center text-sm font-semibold text-primary hover:text-primary/80 transition-colors flex items-center justify-center gap-1"
+                  className="w-full text-center text-xs sm:text-sm font-semibold text-primary hover:text-primary/80 transition-colors flex items-center justify-center gap-1"
                 >
-                  Voir tous les résultats <Search className="h-3.5 w-3.5" />
+                  Voir tous les résultats <Search className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                 </button>
               </div>
             </div>

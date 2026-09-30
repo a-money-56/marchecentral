@@ -4,8 +4,7 @@ import { createSupabaseServer } from "@/lib/supabase/server";
 export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
-    // Forcer la mise en minuscules pour une tolérance totale à la casse
-    const q = searchParams.get("q")?.trim().toLowerCase() ?? "";
+    const q = searchParams.get("q")?.trim() ?? "";
 
     if (q.length < 2) {
       return NextResponse.json({ annonces: [] });
@@ -13,22 +12,13 @@ export async function GET(req: Request) {
 
     const supabase = await createSupabaseServer();
 
-    // Recherche multi-mots (OR) avec ilike (insensible à la casse)
-    const words = q.split(/\s+/).filter(w => w.length > 0);
-    const orConditions = words.map(word => 
-      `nom_produit.ilike.%${word}%,marque.ilike.%${word}%,description.ilike.%${word}%`
-    ).join(',');
-
-    const { data, error } = await supabase
-      .from("annonces")
-      .select("id, nom_produit, prix_vente, photo_url, categorie")
-      .eq("disponible", true)
-      .or(orConditions)
-      .order("created_at", { ascending: false })
-      .limit(8);
+    // Utilise la fonction SQL search_annonces_quick qui gère les accents via unaccent
+    const { data, error } = await supabase.rpc('search_annonces_quick', { 
+      query_text: q 
+    });
 
     if (error) {
-      console.error("Erreur search-quick:", error);
+      console.error("Erreur search-quick RPC:", error);
       return NextResponse.json({ annonces: [] }, { status: 500 });
     }
 
