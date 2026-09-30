@@ -37,7 +37,6 @@ export function SearchBarDynamic() {
   const [isAnimating, setIsAnimating] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
   
-  // États pour la recherche progressive
   const [results, setResults] = useState<SearchResult[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [showDropdown, setShowDropdown] = useState(false);
@@ -61,7 +60,6 @@ export function SearchBarDynamic() {
     return () => clearInterval(intervalle);
   }, [isFocused]);
 
-  // Fermer le dropdown si on clique à l'extérieur
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (wrapperRef.current && !wrapperRef.current.contains(event.target as Node)) {
@@ -72,11 +70,8 @@ export function SearchBarDynamic() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Recherche débounce (attend 300ms après la dernière frappe)
   useEffect(() => {
-    if (timeoutRef.current) {
-      clearTimeout(timeoutRef.current);
-    }
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
 
     if (query.trim().length < 2) {
       setResults([]);
@@ -102,9 +97,7 @@ export function SearchBarDynamic() {
     }, 300);
 
     return () => {
-      if (timeoutRef.current) {
-        clearTimeout(timeoutRef.current);
-      }
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
     };
   }, [query]);
 
@@ -128,7 +121,6 @@ export function SearchBarDynamic() {
   return (
     <div className="relative flex w-full items-center" ref={wrapperRef}>
       <form onSubmit={handleSubmit} className="relative flex w-full items-center">
-        {/* Zone dynamique (masquée si focus ou texte saisi) */}
         <div
           className={`absolute left-2.5 sm:left-4 flex items-center gap-1 sm:gap-1.5 pointer-events-none z-10 transition-all duration-300 ease-out ${
             isFocused || query.length > 0
@@ -144,7 +136,6 @@ export function SearchBarDynamic() {
           </span>
         </div>
 
-        {/* Input OVALE */}
         <input
           name="q"
           type="search"
@@ -162,7 +153,6 @@ export function SearchBarDynamic() {
           autoComplete="off"
         />
 
-        {/* Bouton recherche */}
         <button
           type="submit"
           className="absolute right-1 top-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-full bg-red-600 text-white hover:bg-red-700 active:scale-95 transition-all touch-manipulation z-20"
@@ -172,9 +162,9 @@ export function SearchBarDynamic() {
         </button>
       </form>
 
-      {/* Dropdown des résultats (Style Glotelho) */}
+      {/* Dropdown des résultats - MODIFIÉ POUR MOBILE (w-[95vw]) */}
       {showDropdown && (
-        <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-xl shadow-2xl border border-slate-200 z-[1000] max-h-[70vh] overflow-y-auto">
+        <div className="absolute top-full left-1/2 -translate-x-1/2 sm:left-0 sm:translate-x-0 w-[95vw] sm:w-full mt-2 bg-white rounded-xl shadow-2xl border border-slate-200 z-[1000] max-h-[70vh] overflow-y-auto">
           {isLoading ? (
             <div className="p-4 text-center text-sm text-slate-500 flex items-center justify-center gap-2">
               <Loader2 className="h-4 w-4 animate-spin text-primary" />
@@ -194,17 +184,11 @@ export function SearchBarDynamic() {
                 <button
                   key={product.id}
                   onClick={() => handleSelect(product.id)}
-                  className="w-full px-4 py-3 flex items-center gap-3 hover:bg-slate-50 transition-colors border-b border-slate-100 last:border-0 text-left"
+                  className="w-full px-3 sm:px-4 py-3 flex items-center gap-3 hover:bg-slate-50 transition-colors border-b border-slate-100 last:border-0 text-left"
                 >
-                  {/* Image produit */}
                   <div className="relative h-12 w-12 shrink-0 rounded-lg bg-slate-100 overflow-hidden border border-slate-200">
                     {product.photo_url ? (
-                      <Image
-                        src={product.photo_url}
-                        alt={product.nom_produit}
-                        fill
-                        className="object-cover"
-                      />
+                      <Image src={product.photo_url} alt={product.nom_produit} fill className="object-cover" />
                     ) : (
                       <div className="h-full w-full flex items-center justify-center text-slate-400">
                         <Search className="h-5 w-5" />
@@ -212,7 +196,6 @@ export function SearchBarDynamic() {
                     )}
                   </div>
 
-                  {/* Nom et catégorie */}
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium text-slate-900 truncate">
                       {product.nom_produit}
@@ -222,16 +205,15 @@ export function SearchBarDynamic() {
                     </p>
                   </div>
 
-                  {/* Prix */}
+                  {/* Prix - MODIFIÉ POUR MOBILE (text-xs) */}
                   <div className="text-right shrink-0">
-                    <p className="text-sm font-bold text-primary">
+                    <p className="text-xs sm:text-sm font-bold text-primary whitespace-nowrap">
                       {product.prix_vente.toLocaleString('fr-FR')} FCFA
                     </p>
                   </div>
                 </button>
               ))}
               
-              {/* Lien vers tous les résultats */}
               <div className="p-3 border-t border-slate-200 bg-slate-50 rounded-b-xl">
                 <button
                   onClick={() => {
