@@ -21,7 +21,7 @@ type Annonce = {
 
 type Props = {
   title: string;
-  searchSlug: string | string[]; // Accepte maintenant une chaîne ou un tableau de catégories
+  searchSlug: string | string[];
   bannerUrl: string;
   annonces: Annonce[];
 };
@@ -45,7 +45,7 @@ export function CategoryShowcaseSection({ title, searchSlug, bannerUrl, annonces
 
   const scroll = (direction: 'left' | 'right') => {
     if (scrollContainerRef.current) {
-      const scrollAmount = 600; // Distance de défilement
+      const scrollAmount = 600;
       scrollContainerRef.current.scrollBy({
         left: direction === 'left' ? -scrollAmount : scrollAmount,
         behavior: 'smooth',
@@ -55,12 +55,10 @@ export function CategoryShowcaseSection({ title, searchSlug, bannerUrl, annonces
 
   if (shuffled.length === 0) return null;
 
-  // Construire le lien de recherche (gère le tableau ou la chaîne)
   const searchQuery = Array.isArray(searchSlug) ? searchSlug.join(' ') : searchSlug;
 
   return (
     <section className="mb-12">
-      {/* En-tête avec titre et flèche ">" */}
       <div className="flex items-end justify-between mb-4 px-1">
         <h2 className="text-xl sm:text-2xl font-bold text-slate-900">{title}</h2>
         <Link
@@ -72,7 +70,6 @@ export function CategoryShowcaseSection({ title, searchSlug, bannerUrl, annonces
         </Link>
       </div>
 
-      {/* Bannière cliquable SANS bords arrondis (rounded-none) */}
       <Link href={`/recherche?q=${encodeURIComponent(searchQuery)}`} className="block mb-6 rounded-none overflow-hidden shadow-sm hover:shadow-md transition-shadow group">
         <div className="relative w-full h-32 sm:h-48 bg-slate-200">
           <Image 
@@ -84,13 +81,11 @@ export function CategoryShowcaseSection({ title, searchSlug, bannerUrl, annonces
           />
           <div className="absolute inset-0 bg-gradient-to-r from-black/60 to-transparent flex items-center px-6">
              <span className="text-white font-bold text-lg sm:text-2xl drop-shadow-md">{title}</span>
-          </9div>
+          </div>
         </div>
       </Link>
 
-      {/* Conteneur de scroll avec boutons sur PC */}
       <div className="relative group/scroll">
-        {/* Bouton Gauche (PC uniquement) */}
         <button 
           onClick={() => scroll('left')}
           className="absolute left-0 top-1/2 -translate-y-1/2 z-10 hidden md:flex h-10 w-10 items-center justify-center rounded-full bg-white/90 shadow-lg border border-slate-200 text-slate-700 hover:bg-primary hover:text-white hover:border-primary transition-all opacity-0 group-hover/scroll:opacity-100"
@@ -99,7 +94,6 @@ export function CategoryShowcaseSection({ title, searchSlug, bannerUrl, annonces
           <ChevronLeft className="h-5 w-5" />
         </button>
 
-        {/* Zone de défilement */}
         <div
           ref={scrollContainerRef}
           className="flex overflow-x-auto gap-3 sm:gap-4 pb-4 px-4 sm:px-0 scroll-smooth"
@@ -116,7 +110,6 @@ export function CategoryShowcaseSection({ title, searchSlug, bannerUrl, annonces
           ))}
         </div>
 
-        {/* Bouton Droit (PC uniquement) */}
         <button 
           onClick={() => scroll('right')}
           className="absolute right-0 top-1/2 -translate-y-1/2 z-10 hidden md:flex h-10 w-10 items-center justify-center rounded-full bg-white/90 shadow-lg border border-slate-200 text-slate-700 hover:bg-primary hover:text-white hover:border-primary transition-all opacity-0 group-hover/scroll:opacity-100"
