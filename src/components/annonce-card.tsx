@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { useCart } from "@/context/cart-context";
@@ -11,7 +11,7 @@ import { Heart, Camera, Star, MapPin } from "lucide-react";
 function HighlightedText({ text, term }: { text: string; term: string }) {
   if (!term) return <>{text}</>;
   const words = term.split(/\s+/).filter(w => w.length > 0);
-  let parts: (string | JSX.Element)[] = [text];
+  let parts: (string | ReactNode)[] = [text];
   
   words.forEach(word => {
     const regex = new RegExp(`(${word})`, 'gi');
@@ -178,7 +178,7 @@ export function AnnonceCard({ annonce, termeRecherche }: Props) {
       </div>
 
       <div className="flex flex-1 flex-col p-2.5 sm:p-3">
-        {/* MODIFICATION ICI : Application du surlignage sur le titre */}
+        {/* Application du surlignage sur le titre */}
         <div className="line-clamp-2 block h-[2.5rem] text-xs sm:text-sm font-medium text-slate-900 leading-tight group-hover:text-primary transition-colors">
           <HighlightedText text={annonce.nom_produit} term={termeRecherche || ""} />
         </div>
