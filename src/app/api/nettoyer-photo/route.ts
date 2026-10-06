@@ -19,12 +19,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Fichier trop volumineux (max 10 Mo)" }, { status: 400 });
     }
 
-    const rembgUrl = process.env.REMBG_SERVICE_URL;
-    const rembgKey = process.env.REMBG_SERVICE_KEY;
-
-    if (!rembgUrl || !rembgKey) {
-      return NextResponse.json({ error: "Service de nettoyage non configuré" }, { status: 500 });
-    }
+    // DEBUG: On force l'URL en local pour contourner Nginx et les bugs de variables d'environnement
+    const rembgUrl = "http://127.0.0.1:8001";
+    const rembgKey = process.env.REMBG_SERVICE_KEY || "831a8f14be93af54b83dbaa183ae92f0e63ce09e74c5092f903bd14debc7a807";
+    
+    console.log("DEBUG: Appel du service rembg sur:", rembgUrl);
 
     const rembgFormData = new FormData();
     rembgFormData.append("file", file, file.name);
@@ -53,5 +52,5 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     console.error("Erreur API nettoyer-photo:", error);
     return NextResponse.json({ error: "Erreur interne serveur" }, { status: 500 });
-    }
+  }
 }
