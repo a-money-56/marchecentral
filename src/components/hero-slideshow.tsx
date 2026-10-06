@@ -34,7 +34,7 @@ export function HeroSlideshow({ slides }: Props) {
       <div className="mx-auto max-w-7xl px-4 py-10 md:py-20">
         <div className="grid gap-6 md:gap-8 md:grid-cols-2 md:items-center">
 
-          {/* Image optimisée avec Next.js */}
+          {/* Image optimisée avec Next.js (Étiquette de catégorie retirée) */}
           <div className="relative aspect-square overflow-hidden rounded-2xl bg-card shadow-2xl md:aspect-[4/3]">
             <Image
               src={current.photo_url}
@@ -44,12 +44,9 @@ export function HeroSlideshow({ slides }: Props) {
               className="object-cover transition-opacity duration-500"
               priority={index === 0}
             />
-            <div className="absolute left-3 top-3 md:left-4 md:top-4 z-10 rounded-full bg-primary px-2.5 py-1 text-[10px] md:text-xs font-semibold text-primary-foreground">
-              {current.categorie}
-            </div>
           </div>
 
-          {/* Contenu - BLINDÉ POUR MOBILE */}
+          {/* Contenu */}
           <div className="space-y-3 sm:space-y-4 text-center md:text-left overflow-hidden">
             <h2 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-extrabold tracking-tight break-words line-clamp-3 leading-tight">
               {current.nom_produit}
