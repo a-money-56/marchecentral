@@ -96,12 +96,13 @@ function BoutonPaiementFlottantClient() {
 
   return (
     <>
+      {/* WALLET MASQUÉ ICI VIA LA CLASSE 'hidden' */}
       <button
         suppressHydrationWarning={true}
         type="button"
         onClick={() => setOuvert(true)}
         aria-label="Payer une commande"
-        className="group fixed bottom-28 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full border border-white/20 bg-gradient-to-br from-emerald-500 to-emerald-700 text-white shadow-lg shadow-emerald-600/30 backdrop-blur-md opacity-80 transition-all duration-300 hover:scale-110 hover:opacity-100 hover:shadow-xl hover:shadow-emerald-500/40 active:scale-95"
+        className="group fixed bottom-28 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full border border-white/20 bg-gradient-to-br from-emerald-500 to-emerald-700 text-white shadow-lg shadow-emerald-600/30 backdrop-blur-md opacity-80 transition-all duration-300 hover:scale-110 hover:opacity-100 hover:shadow-xl hover:shadow-emerald-500/40 active:scale-95 hidden"
       >
         <span className="pointer-events-none absolute inset-0 rounded-full bg-emerald-400/20 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6">
