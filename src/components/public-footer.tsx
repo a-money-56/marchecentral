@@ -1,5 +1,6 @@
-﻿"use client";
+"use client";
 
+import { formatPhoneNumber } from "@/lib/formatters";
 import Link from "next/link";
 import { CATEGORIES, getCategoryName } from "@/lib/categories";
 import { useLanguage } from "@/context/language-context";
@@ -16,8 +17,13 @@ export function PublicFooter() {
   const { t, lang } = useLanguage();
   const f = t.footer;
 
+  // Constantes pour l'affichage visuel formaté
+  const phone1Display = formatPhoneNumber("237690874086");
+  const phone2Display = formatPhoneNumber("237682835427");
+
   return (
     <footer className="mt-12 border-t border-zinc-800 bg-zinc-950 text-zinc-400 relative">
+      {/* Bandeau Partenaires */}
       <div className="border-b border-zinc-800 bg-zinc-900/30 py-6">
         <div className="mx-auto max-w-7xl px-4">
           <p className="mb-4 text-center text-xs font-semibold uppercase tracking-wider text-zinc-500">{f.trust}</p>
@@ -36,12 +42,12 @@ export function PublicFooter() {
         </div>
       </div>
 
+      {/* Mission & Valeurs */}
       <div className="border-b border-zinc-800 bg-zinc-900/20 py-12">
         <div className="mx-auto max-w-4xl px-4 text-center">
           <h3 className="text-2xl font-bold text-zinc-100 md:text-3xl">
             {f.mission} — <span className="text-primary">{f.missionHighlight}</span>
           </h3>
-          {/* NOUVEAU SLOGAN UNIVERSEL */}
           <p className="mt-4 text-base text-zinc-400 md:text-lg leading-relaxed">
             Tout ce que vous cherchez, au meilleur prix, partout au Cameroun.
           </p>
@@ -65,8 +71,10 @@ export function PublicFooter() {
         </div>
       </div>
 
+      {/* Liens & Contact */}
       <div className="mx-auto max-w-7xl px-4 py-12">
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
+          {/* Colonne Marque */}
           <div>
             <p className="text-xl font-black tracking-tight text-zinc-100">marche<span className="text-primary">central</span></p>
             <p className="mt-3 text-sm text-zinc-400 leading-relaxed">La place de marché de référence au Cameroun.</p>
@@ -78,6 +86,7 @@ export function PublicFooter() {
             </div>
           </div>
 
+          {/* Colonne Catégories */}
           <div>
             <p className="mb-4 text-xs font-semibold uppercase tracking-widest text-zinc-500">{f.categories}</p>
             <ul className="space-y-3">
@@ -98,6 +107,7 @@ export function PublicFooter() {
             </ul>
           </div>
 
+          {/* Colonne Informations */}
           <div>
             <p className="mb-4 text-xs font-semibold uppercase tracking-widest text-zinc-500">{f.info}</p>
             <ul className="space-y-3">
@@ -115,6 +125,7 @@ export function PublicFooter() {
             </ul>
           </div>
 
+          {/* Colonne Contact */}
           <div>
             <p className="mb-4 text-xs font-semibold uppercase tracking-widest text-zinc-500">{f.contact}</p>
             <div className="space-y-4">
@@ -125,15 +136,21 @@ export function PublicFooter() {
                   <p className="text-xs text-zinc-500">Douala, Cameroun</p>
                 </div>
               </div>
+              
               <div className="space-y-3">
+                {/* Téléphone 1 : Lien tel: PUR, Affichage FORMATÉ */}
                 <a href="tel:+237690874086" className="flex items-center gap-2 text-sm text-zinc-400 transition-colors hover:text-primary">
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 shrink-0 text-green-500"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" /></svg>
-                  690 87 40 86
+                  {phone1Display}
                 </a>
+
+                {/* Téléphone 2 : Lien tel: PUR, Affichage FORMATÉ */}
                 <a href="tel:+237682835427" className="flex items-center gap-2 text-sm text-zinc-400 transition-colors hover:text-primary">
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 shrink-0 text-green-500"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" /></svg>
-                  682835427
+                  {phone2Display}
                 </a>
+
+                {/* Email */}
                 <a href="mailto:marchecentralcm@gmail.com" className="flex items-center gap-2 text-sm text-zinc-400 transition-colors hover:text-primary">
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 shrink-0 text-blue-500"><rect width="20" height="16" x="2" y="4" rx="2" /><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" /></svg>
                   marchecentralcm@gmail.com
@@ -143,6 +160,7 @@ export function PublicFooter() {
           </div>
         </div>
 
+        {/* Copyright & Statut */}
         <div className="mt-10 border-t border-zinc-800 pt-6">
           <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
             <p className="text-xs text-zinc-600">© {new Date().getFullYear()} {f.copyright}</p>
