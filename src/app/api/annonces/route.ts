@@ -20,18 +20,16 @@ export async function GET(req: Request) {
       .select("id, nom_produit, marque, photo_url, photos, categorie, prix_vente, boutiques(nom_public, adresse)", { count: "exact" })
       .eq("disponible", true);
 
-    // 1. Recherche multi-mots intelligente (OR)
+    // RECHERCHE MULTI-MOTS (OR) : "Armoire Métallique" trouve "Armoire" OU "Métallique"
     if (q.length > 0) {
       const words = q.split(/\s+/).filter(w => w.length > 0);
-      const orConditions = words.flatMap(word => [
-        `nom_produit.ilike.%${word}%`,
-        `marque.ilike.%${word}%`,
-        `description.ilike.%${word}%`
-      ]);
-      query = query.or(orConditions.join(','));
+      // Crée une condition OR pour chaque mot dans les 3 colonnes
+      const orConditions = words.map(word => 
+        `nom_produit.ilike.%${word}%,marque.ilike.%${word}%,description.ilike.%${word}%`
+      ).join(',');
+      query = query.or(orConditions);
     }
 
-    // 2. Filtres
     if (categorie && categorie !== "toutes") {
       query = query.eq("categorie", categorie);
     }
@@ -42,7 +40,6 @@ export async function GET(req: Request) {
     const max = parseInt(prix_max ?? "", 10);
     if (!Number.isNaN(max)) query = query.lte("prix_vente", max);
 
-    // 3. Tri
     if (tri === "prix_asc") {
       query = query.order("prix_vente", { ascending: true });
     } else if (tri === "prix_desc") {
@@ -54,7 +51,6 @@ export async function GET(req: Request) {
     const { data, error, count } = await query.range(offset, offset + limit - 1);
 
     if (error) {
-      console.error("❌ Erreur Supabase /api/annonces:", error);
       return NextResponse.json({ error: error.message, annonces: [], hasMore: false, total: 0 }, { status: 500 });
     }
 
@@ -67,7 +63,6 @@ export async function GET(req: Request) {
       hasMore: offset + annonces.length < total,
     });
   } catch (err) {
-    console.error("💥 Erreur critique /api/annonces:", err);
     return NextResponse.json({ error: "Erreur serveur", annonces: [], hasMore: false, total: 0 }, { status: 500 });
   }
 }

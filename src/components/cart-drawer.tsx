@@ -20,13 +20,22 @@ export function CartDrawer() {
     return encodeURIComponent(message);
   };
 
-  // CORRECTION DU NUMÉRO WHATSAPP ICI (690 87 40 86)
   const whatsappUrl = `https://wa.me/237690874086?text=${formatWhatsAppMessage()}`;
 
   return (
     <>
-      <div className="fixed inset-0 z-[110] bg-black/50 backdrop-blur-sm transition-opacity" onClick={() => setIsOpen(false)} />
-      <div className="fixed right-0 top-0 z-[120] h-full w-full max-w-md bg-background shadow-2xl flex flex-col animate-in slide-in-from-right duration-300">
+      {/* MODIFICATION ICI : Style inline zIndex 99999 infaillible */}
+      <div 
+        className="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity" 
+        style={{ zIndex: 99999 }}
+        onClick={() => setIsOpen(false)} 
+      />
+      
+      {/* MODIFICATION ICI : Style inline zIndex 99999 infaillible */}
+      <div 
+        className="fixed right-0 top-0 h-full w-full max-w-md bg-background shadow-2xl flex flex-col animate-in slide-in-from-right duration-300" 
+        style={{ zIndex: 99999 }}
+      >
         <div className="flex items-center justify-between border-b border-border px-6 py-4 bg-card">
           <div className="flex items-center gap-2">
             <ShoppingCart className="h-5 w-5 text-primary" />
@@ -57,7 +66,7 @@ export function CartDrawer() {
                       className="object-cover" 
                     />
                   ) : (
-                    <div className="h-full w-full flex items-center justify-center text-muted-foreground/30 text-2xl">📦</div>
+                    <div className="h-full w-full flex items-center justify-center text-muted-foreground/30 text-2xl"></div>
                   )}
                 </div>
                 <div className="flex-1 min-w-0 flex flex-col justify-between">

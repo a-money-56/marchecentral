@@ -19,13 +19,7 @@ type Props = {
   initial: Annonce[];
   initialHasMore: boolean;
   total: number;
-  searchParams: {
-    q?: string;
-    categorie?: string;
-    prix_min?: string;
-    prix_max?: string;
-    tri?: string;
-  };
+  searchParams: { q?: string; categorie?: string; prix_min?: string; prix_max?: string; tri?: string };
   termeRecherche: string;
 };
 
@@ -75,8 +69,7 @@ export function SearchInfiniteGrid({ initial, initialHasMore, total, searchParam
       } else {
         setHasMore(false);
       }
-    } catch (error) {
-      console.error("Erreur chargement infini recherche:", error);
+    } catch {
       setHasMore(false);
     } finally {
       setLoading(false);
@@ -88,14 +81,10 @@ export function SearchInfiniteGrid({ initial, initialHasMore, total, searchParam
     if (!hasMore) return;
     const node = sentinelRef.current;
     if (!node) return;
-    
     const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0].isIntersecting) chargerPlus();
-      },
+      (entries) => { if (entries[0].isIntersecting) chargerPlus(); },
       { rootMargin: "400px" }
     );
-    
     observer.observe(node);
     return () => observer.disconnect();
   }, [hasMore, chargerPlus]);
@@ -116,8 +105,8 @@ export function SearchInfiniteGrid({ initial, initialHasMore, total, searchParam
           </span>
         </div>
       ) : (
-        <div className="py-8 text-center">
-          <p className="text-sm font-semibold text-primary">
+        <div className="py-8 text-center border-t border-slate-200 mt-8">
+          <p className="text-sm font-semibold text-primary bg-primary/10 inline-block px-4 py-2 rounded-full">
             Voir tous les {total} résultats
           </p>
         </div>

@@ -1,4 +1,4 @@
-import { redirect } from "next/navigation";
+import { notFound } from "next/navigation"; // <-- CHANGEMENT ICI
 import { createSupabaseServer } from "@/lib/supabase/server";
 import { ChatNegociation } from "./chat";
 
@@ -18,9 +18,11 @@ export default async function NegocierPage({ params, searchParams }: Props) {
     .eq("id", annonceId)
     .single();
 
-  if (!annonce) redirect("/");
+  // Utilisation de notFound() au lieu de redirect("/") pour préserver l'historique du navigateur
+  if (!annonce) {
+    notFound();
+  }
 
-  
   return (
     <ChatNegociation
       key={annonce.id}

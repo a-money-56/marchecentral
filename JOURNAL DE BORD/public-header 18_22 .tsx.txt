@@ -1,0 +1,120 @@
+"use client";
+
+import Link from "next/link";
+import { SearchBarDynamic } from "@/components/search-bar-dynamic";
+import { CategoryNav } from "./category-nav";
+import { AnnouncementBar } from "@/components/announcement-bar";
+import { LanguageSwitcher } from "@/components/language-switcher";
+import { useCart } from "@/context/cart-context";
+import { ShoppingCart, User } from "lucide-react";
+import { Suspense, useState, useEffect } from "react";
+
+export function PublicHeader() {
+  const { items, setIsOpen } = useCart();
+  const cartCount = items.length;
+
+  const [showCategoryNav, setShowCategoryNav] = useState(true);
+  const [lastScrollY, setLastScrollY] = useState(0);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      const currentScrollY = window.scrollY;
+
+      if (currentScrollY > lastScrollY && currentScrollY > 50) {
+        setShowCategoryNav(false);
+      } else if (currentScrollY <= 10) {
+        setShowCategoryNav(true);
+      }
+
+      setLastScrollY(currentScrollY);
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, [lastScrollY]);
+
+  return (
+    <header style={{ position: "sticky", top: 0, zIndex: 100 }} className="shadow-lg">
+      {/* Barre d'annonce permanente */}
+      <AnnouncementBar />
+
+      {/* HEADER PRINCIPAL : TOUT EN ROUGE, 2 LIGNES ÉQUILIBRÉES */}
+      <div className="bg-red-600">
+        {/* LIGNE 1 : Logo MARCHECENTRAL centré et TRÈS GROS */}
+        <div className="mx-auto max-w-7xl px-4 py-5 md:py-6 text-center">
+          <Link href="/" className="inline-block group">
+            <div className="flex items-center justify-center gap-0">
+              <span className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black tracking-tight text-white drop-shadow-md">
+                marche
+              </span>
+              <span className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black tracking-tight text-emerald-400 drop-shadow-md">
+                central
+              </span>
+            </div>
+          </Link>
+        </div>
+
+        {/* LIGNE 2 : Barre de recherche centrée + Icônes à droite */}
+        <div className="mx-auto max-w-7xl px-4 pb-5 md:pb-6">
+          <div className="flex items-center gap-3 md:gap-4">
+            {/* Barre de recherche centrée (prend tout l'espace disponible) */}
+            <div className="flex-1 max-w-4xl mx-auto">
+              <Suspense fallback={<div className="h-11 w-full rounded-full border border-white/30 bg-white/10 animate-pulse" />}>
+                <SearchBarDynamic />
+              </Suspense>
+            </div>
+
+            {/* Icônes à droite (drapeau, panier, compte) */}
+            <div className="flex items-center gap-1 md:gap-2 shrink-0">
+              {/* Sélecteur de langue (drapeau) */}
+              <LanguageSwitcher />
+
+              {/* Panier */}
+              <button
+                onClick={() => setIsOpen(true)}
+                className="relative rounded-full p-2 md:p-2.5 text-white transition-colors hover:bg-white/10 active:scale-95 touch-manipulation"
+                aria-label="Panier"
+              >
+                <ShoppingCart className="h-5 w-5 md:h-6 md:w-6" />
+                {cartCount > 0 && (
+                  <span className="absolute -right-1 -top-1 flex h-4 w-4 md:h-5 md:w-5 items-center justify-center rounded-full bg-white text-red-600 text-[9px] md:text-[10px] font-bold shadow-sm">
+                    {cartCount > 9 ? "9+" : cartCount}
+                  </span>
+                )}
+              </button>
+
+              {/* Compte (icône User seule) */}
+              <Link
+                href="/profil"
+                className="rounded-full p-2 md:p-2.5 text-white transition-colors hover:bg-white/10 active:scale-95 touch-manipulation"
+                aria-label="Mon compte"
+              >
+                <User className="h-5 w-5 md:h-6 md:w-6" />
+              </Link>
+            </div>
+          </div>
+
+          {/* Barre de recherche mobile (en dessous sur petit écran) */}
+          <div className="mt-3 md:hidden">
+            <Suspense fallback={<div className="h-11 w-full rounded-full border border-white/30 bg-white/10 animate-pulse" />}>
+              <SearchBarDynamic />
+            </Suspense>
+          </div>
+        </div>
+      </div>
+
+      {/* NAVIGATION CATÉGORIES (fond blanc sous le header rouge) */}
+      <nav
+        className={`border-b border-slate-200 bg-white overflow-hidden transition-all duration-300 ease-in-out ${
+          showCategoryNav ? "max-h-24 opacity-100" : "max-h-0 opacity-0"
+        }`}
+      >
+        <div className="mx-auto max-w-7xl px-3 py-2.5 md:px-4 md:py-3">
+          <Suspense fallback={<div className="flex items-center gap-2 overflow-x-auto pb-1 md:gap-3 md:pb-0"><div className="h-8 w-20 shrink-0 rounded-full bg-slate-200 animate-pulse" /><div className="h-8 w-24 shrink-0 rounded-full bg-slate-200 animate-pulse" /><div className="h-8 w-20 shrink-0 rounded-full bg-slate-200 animate-pulse" /></div>}>
+            <CategoryNav />
+          </Suspense>
+        </div>
+      </nav>
+    </header>
+  );
+}

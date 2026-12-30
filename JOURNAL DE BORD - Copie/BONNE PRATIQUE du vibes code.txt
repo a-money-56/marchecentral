@@ -1,0 +1,17 @@
+-stocker les donnees sensibles dans un fichier .env.local
+-rediger/mettre a jour le journal de bord a la fin de chaque fonctionnalite
+-toujours regarder le contenu ou la structure dun fichier avant de le modifier 
+-fais le toujours en pensant responsivite mobile
+-execute les taches etape par etape, validation apres validation
+-note (A ne jamais oublier, a garder toujours en memoire): (1)a la fin de chaque fonctionnalité, faire un add-commit-push sur le GitHub et le vps, (2) rediger la note/rapport pour journal de bord
+-Pour ne rien casser, j'ai besoin de voir l'état actuel de ces fichiers
+
+
+
+
+
+
+
+
+
+
